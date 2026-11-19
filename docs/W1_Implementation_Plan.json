@@ -1,0 +1,801 @@
+{
+  "project_overview": {
+    "project_name": "UniFile AI - Unified File Management & Intelligent Search Platform with MCP",
+    "phase": "W1 (Week 1) - Project Skeleton & Technical Foundation",
+    "version": "1.1",
+    "target_date": "Week 1 Milestone",
+    "architect_role": "Lead Software Architect",
+    "architect_statement": "Comprehensive technical blueprint and implementation plan for W1 deliverables based on SRS v1.1. Establishes the multi-module Maven structure, containerized environments, database schema with Flyway, API contracts with OpenAPI, Spring AI MCP server skeleton, and Python FastAPI ML worker with CLIP multilingual embedding.",
+    "key_architectural_decisions": [
+      "Java 21 + Spring Boot 3.3.x for Core Backend (Port 8080) hosting business logic, connector layer, sync jobs, and REST API prefix /api/v1/",
+      "Java 21 + Spring AI MCP for Standalone MCP Server (Port 8090), acting strictly as tool gateway calling Core REST API without direct DB access",
+      "Python 3.11+ + FastAPI for ML Worker (Port 8000), serving as a stateless inference component using sentence-transformers/clip-ViT-B-32-multilingual-v1 (512 dimensions)",
+      "PostgreSQL 16 + pgvector (Port 5432) for unified metadata, full-text search, and HNSW vector similarity search",
+      "Strict ID typing: BIGINT / Java Long with IDENTITY for all internal PKs/FKs; External source IDs (e.g., Google Drive) kept as String/VARCHAR",
+      "OpenAPI 3.0 via springdoc-openapi with interactive Swagger UI on /swagger-ui.html",
+      "Docker Compose orchestration for 5 containers: core-backend, mcp-server, ml-worker, postgres, pgadmin"
+    ]
+  },
+  "w1_deliverables_summary": [
+    {
+      "id": "DELIV-1",
+      "name": "Maven multi-module project structure",
+      "status": "PLANNED",
+      "path": "pom.xml, core-backend/pom.xml, mcp-server/pom.xml"
+    },
+    {
+      "id": "DELIV-2",
+      "name": "Spring Boot Core skeleton với health endpoint",
+      "status": "PLANNED",
+      "path": "core-backend/src/main/java/com/unifile/core/..."
+    },
+    {
+      "id": "DELIV-3",
+      "name": "MCP Server skeleton với Spring AI MCP",
+      "status": "PLANNED",
+      "path": "mcp-server/src/main/java/com/unifile/mcp/..."
+    },
+    {
+      "id": "DELIV-4",
+      "name": "Python FastAPI ML Worker skeleton với /health",
+      "status": "PLANNED",
+      "path": "ml-worker/..."
+    },
+    {
+      "id": "DELIV-5",
+      "name": "Docker Compose file",
+      "status": "PLANNED",
+      "path": "docker-compose.yml"
+    },
+    {
+      "id": "DELIV-6",
+      "name": "DB DDL (V1__init.sql cho Flyway)",
+      "status": "PLANNED",
+      "path": "core-backend/src/main/resources/db/migration/V1__init.sql"
+    },
+    {
+      "id": "DELIV-7",
+      "name": ".env.example",
+      "status": "PLANNED",
+      "path": ".env.example"
+    },
+    {
+      "id": "DELIV-8",
+      "name": "API contracts stub (OpenAPI annotations)",
+      "status": "PLANNED",
+      "path": "core-backend/src/main/java/com/unifile/core/controller/..."
+    }
+  ],
+  "directories_to_create": [
+    "core-backend/src/main/java/com/unifile/core/config",
+    "core-backend/src/main/java/com/unifile/core/controller",
+    "core-backend/src/main/java/com/unifile/core/dto",
+    "core-backend/src/main/java/com/unifile/core/dto/request",
+    "core-backend/src/main/java/com/unifile/core/dto/response",
+    "core-backend/src/main/java/com/unifile/core/entity",
+    "core-backend/src/main/java/com/unifile/core/repository",
+    "core-backend/src/main/java/com/unifile/core/service",
+    "core-backend/src/main/java/com/unifile/core/connector",
+    "core-backend/src/main/java/com/unifile/core/client",
+    "core-backend/src/main/resources/db/migration",
+    "core-backend/src/test/java/com/unifile/core",
+    "mcp-server/src/main/java/com/unifile/mcp/config",
+    "mcp-server/src/main/java/com/unifile/mcp/tools",
+    "mcp-server/src/main/java/com/unifile/mcp/client",
+    "mcp-server/src/main/java/com/unifile/mcp/dto",
+    "mcp-server/src/main/resources",
+    "mcp-server/src/test/java/com/unifile/mcp",
+    "ml-worker/app/api",
+    "ml-worker/app/core",
+    "ml-worker/app/schemas",
+    "ml-worker/app/services",
+    "ml-worker/tests",
+    "docker/postgres",
+    "scripts"
+  ],
+  "key_files": [
+    {
+      "path": "pom.xml",
+      "type": "build",
+      "description": "Maven parent aggregator POM with dependency management",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n    <modelVersion>4.0.0</modelVersion>\n    <groupId>com.unifile</groupId>\n    <artifactId>unifile-parent</artifactId>\n    <version>1.0.0-SNAPSHOT</version>\n    <packaging>pom</packaging>\n\n    <name>unifile-parent</name>\n    <description>Unified File Management &amp; Intelligent Search Platform with AI and MCP</description>\n\n    <properties>\n        <java.version>21</java.version>\n        <maven.compiler.source>21</maven.compiler.source>\n        <maven.compiler.target>21</maven.compiler.target>\n        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\n        <spring-boot.version>3.3.5</spring-boot.version>\n        <spring-ai.version>1.0.0-M4</spring-ai.version>\n        <springdoc.version>2.6.0</springdoc.version>\n        <pgvector.version>0.1.6</pgvector.version>\n        <pdfbox.version>3.0.3</pdfbox.version>\n        <flyway.version>10.15.2</flyway.version>\n        <lombok.version>1.18.34</lombok.version>\n        <mapstruct.version>1.6.2</mapstruct.version>\n    </properties>\n\n    <modules>\n        <module>core-backend</module>\n        <module>mcp-server</module>\n    </modules>\n\n    <dependencyManagement>\n        <dependencies>\n            <!-- Spring Boot Dependencies -->\n            <dependency>\n                <groupId>org.springframework.boot</groupId>\n                <artifactId>spring-boot-dependencies</artifactId>\n                <version>${spring-boot.version}</version>\n                <type>pom</type>\n                <scope>import</scope>\n            </dependency>\n            <!-- Spring AI BOM -->\n            <dependency>\n                <groupId>org.springframework.ai</groupId>\n                <artifactId>spring-ai-bom</artifactId>\n                <version>${spring-ai.version}</version>\n                <type>pom</type>\n                <scope>import</scope>\n            </dependency>\n            <!-- SpringDoc OpenAPI -->\n            <dependency>\n                <groupId>org.springdoc</groupId>\n                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>\n                <version>${springdoc.version}</version>\n            </dependency>\n            <!-- pgvector Java Driver support -->\n            <dependency>\n                <groupId>com.pgvector</groupId>\n                <artifactId>pgvector</artifactId>\n                <version>${pgvector.version}</version>\n            </dependency>\n            <!-- Apache PDFBox -->\n            <dependency>\n                <groupId>org.apache.pdfbox</groupId>\n                <artifactId>pdfbox</artifactId>\n                <version>${pdfbox.version}</version>\n            </dependency>\n        </dependencies>\n    </dependencyManagement>\n\n    <build>\n        <pluginManagement>\n            <plugins>\n                <plugin>\n                    <groupId>org.springframework.boot</groupId>\n                    <artifactId>spring-boot-maven-plugin</artifactId>\n                    <version>${spring-boot.version}</version>\n                </plugin>\n                <plugin>\n                    <groupId>org.apache.maven.plugins</groupId>\n                    <artifactId>maven-compiler-plugin</artifactId>\n                    <version>3.13.0</version>\n                    <configuration>\n                        <source>21</source>\n                        <target>21</target>\n                        <annotationProcessorPaths>\n                            <path>\n                                <groupId>org.projectlombok</groupId>\n                                <artifactId>lombok</artifactId>\n                                <version>${lombok.version}</version>\n                            </path>\n                            <path>\n                                <groupId>org.mapstruct</groupId>\n                                <artifactId>mapstruct-processor</artifactId>\n                                <version>${mapstruct.version}</version>\n                            </path>\n                        </annotationProcessorPaths>\n                    </configuration>\n                </plugin>\n            </plugins>\n        </pluginManagement>\n    </build>\n    <repositories>\n        <repository>\n            <id>spring-milestones</id>\n            <name>Spring Milestones</name>\n            <url>https://repo.spring.io/milestone</url>\n            <snapshots>\n                <enabled>false</enabled>\n            </snapshots>\n        </repository>\n    </repositories>\n</project>\n"
+    },
+    {
+      "path": "core-backend/pom.xml",
+      "type": "build",
+      "description": "Spring Boot Core POM with starters, JPA, Flyway, pgvector, and springdoc",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n    <modelVersion>4.0.0</modelVersion>\n    <parent>\n        <groupId>com.unifile</groupId>\n        <artifactId>unifile-parent</artifactId>\n        <version>1.0.0-SNAPSHOT</version>\n        <relativePath>../pom.xml</relativePath>\n    </parent>\n\n    <artifactId>core-backend</artifactId>\n    <name>core-backend</name>\n    <description>UniFile AI - Spring Boot Core Management &amp; Search Service</description>\n\n    <dependencies>\n        <!-- Spring Boot Starters -->\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-web</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-data-jpa</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-validation</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-actuator</artifactId>\n        </dependency>\n\n        <!-- Database: PostgreSQL, Flyway, pgvector -->\n        <dependency>\n            <groupId>org.postgresql</groupId>\n            <artifactId>postgresql</artifactId>\n            <scope>runtime</scope>\n        </dependency>\n        <dependency>\n            <groupId>org.flywaydb</groupId>\n            <artifactId>flyway-core</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.flywaydb</groupId>\n            <artifactId>flyway-database-postgresql</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>com.pgvector</groupId>\n            <artifactId>pgvector</artifactId>\n        </dependency>\n\n        <!-- API Documentation -->\n        <dependency>\n            <groupId>org.springdoc</groupId>\n            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>\n        </dependency>\n\n        <!-- Content Extraction -->\n        <dependency>\n            <groupId>org.apache.pdfbox</groupId>\n            <artifactId>pdfbox</artifactId>\n        </dependency>\n\n        <!-- Utilities -->\n        <dependency>\n            <groupId>org.projectlombok</groupId>\n            <artifactId>lombok</artifactId>\n            <optional>true</optional>\n        </dependency>\n\n        <!-- Testing -->\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-test</artifactId>\n            <scope>test</scope>\n        </dependency>\n    </dependencies>\n\n    <build>\n        <plugins>\n            <plugin>\n                <groupId>org.springframework.boot</groupId>\n                <artifactId>spring-boot-maven-plugin</artifactId>\n            </plugin>\n        </plugins>\n    </build>\n</project>\n"
+    },
+    {
+      "path": "mcp-server/pom.xml",
+      "type": "build",
+      "description": "Spring AI MCP Server POM with webmvc starter",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n    <modelVersion>4.0.0</modelVersion>\n    <parent>\n        <groupId>com.unifile</groupId>\n        <artifactId>unifile-parent</artifactId>\n        <version>1.0.0-SNAPSHOT</version>\n        <relativePath>../pom.xml</relativePath>\n    </parent>\n\n    <artifactId>mcp-server</artifactId>\n    <name>mcp-server</name>\n    <description>UniFile AI - Standalone Java Spring AI Model Context Protocol (MCP) Server</description>\n\n    <dependencies>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-web</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-actuator</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.ai</groupId>\n            <artifactId>spring-ai-mcp-server-webmvc-spring-boot-starter</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.projectlombok</groupId>\n            <artifactId>lombok</artifactId>\n            <optional>true</optional>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-test</artifactId>\n            <scope>test</scope>\n        </dependency>\n    </dependencies>\n\n    <build>\n        <plugins>\n            <plugin>\n                <groupId>org.springframework.boot</groupId>\n                <artifactId>spring-boot-maven-plugin</artifactId>\n            </plugin>\n        </plugins>\n    </build>\n</project>\n"
+    },
+    {
+      "path": "docker-compose.yml",
+      "type": "docker",
+      "description": "5-container deployment configuration",
+      "content": "version: '3.8'\n\nservices:\n  # 1. PostgreSQL 16 with pgvector extension\n  postgres:\n    image: pgvector/pgvector:pg16\n    container_name: unifile-postgres\n    restart: unless-stopped\n    environment:\n      POSTGRES_DB: ${POSTGRES_DB:-unifile}\n      POSTGRES_USER: ${POSTGRES_USER:-unifile_user}\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unifile_password}\n    ports:\n      - \"${POSTGRES_PORT:-5432}:5432\"\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U ${POSTGRES_USER:-unifile_user} -d ${POSTGRES_DB:-unifile}\"]\n      interval: 5s\n      timeout: 5s\n      retries: 5\n    networks:\n      - unifile-net\n\n  # 2. Python FastAPI ML Worker (CLIP ViT-B/32 Multilingual Inference)\n  ml-worker:\n    build:\n      context: ./ml-worker\n      dockerfile: Dockerfile\n    container_name: unifile-ml-worker\n    restart: unless-stopped\n    environment:\n      PORT: 8000\n      MODEL_NAME: ${ML_MODEL_NAME:-sentence-transformers/clip-ViT-B-32-multilingual-v1}\n      DEVICE: ${ML_DEVICE:-cpu}\n    ports:\n      - \"${ML_WORKER_PORT:-8000}:8000\"\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -f http://localhost:8000/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      retries: 5\n      start_period: 30s\n    networks:\n      - unifile-net\n\n  # 3. Spring Boot Core Backend Service (Java 21)\n  core-backend:\n    build:\n      context: .\n      dockerfile: core-backend/Dockerfile\n    container_name: unifile-core-backend\n    restart: unless-stopped\n    environment:\n      SPRING_PROFILES_ACTIVE: docker\n      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-unifile}\n      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-unifile_user}\n      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-unifile_password}\n      ML_WORKER_URL: http://ml-worker:8000\n      UNIFILE_LOCAL_STORAGE_ALLOWLIST: /data/allowlisted_folders\n    ports:\n      - \"${CORE_PORT:-8080}:8080\"\n    volumes:\n      - ./data/allowlisted_folders:/data/allowlisted_folders:ro\n    depends_on:\n      postgres:\n        condition: service_healthy\n      ml-worker:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -f http://localhost:8080/actuator/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      retries: 5\n      start_period: 20s\n    networks:\n      - unifile-net\n\n  # 4. Java Standalone MCP Server (Spring AI MCP)\n  mcp-server:\n    build:\n      context: .\n      dockerfile: mcp-server/Dockerfile\n    container_name: unifile-mcp-server\n    restart: unless-stopped\n    environment:\n      SPRING_PROFILES_ACTIVE: docker\n      CORE_BACKEND_URL: http://core-backend:8080\n      SERVER_PORT: 8090\n    ports:\n      - \"${MCP_PORT:-8090}:8090\"\n    depends_on:\n      core-backend:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -f http://localhost:8090/actuator/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      retries: 3\n      start_period: 15s\n    networks:\n      - unifile-net\n\n  # 5. Optional pgAdmin GUI (Profile: tools)\n  pgadmin:\n    image: dpage/pgadmin4:latest\n    container_name: unifile-pgadmin\n    restart: unless-stopped\n    profiles:\n      - tools\n    environment:\n      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@unifile.local}\n      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}\n    ports:\n      - \"${PGADMIN_PORT:-5050}:80\"\n    depends_on:\n      - postgres\n    networks:\n      - unifile-net\n\nnetworks:\n  unifile-net:\n    driver: bridge\n\nvolumes:\n  pgdata:\n    driver: local\n"
+    },
+    {
+      "path": ".env.example",
+      "type": "env",
+      "description": "Sample environment variables template",
+      "content": "# =============================================================================\n# UniFile AI - Environment Configuration (.env.example)\n# Copy this file to .env and adjust variables to your environment.\n# =============================================================================\n\n# --- Database (PostgreSQL + pgvector) ---\nPOSTGRES_HOST=localhost\nPOSTGRES_PORT=5432\nPOSTGRES_DB=unifile\nPOSTGRES_USER=unifile_user\nPOSTGRES_PASSWORD=unifile_secure_password\n\n# --- Core Backend (Spring Boot, Java 21) ---\nCORE_PORT=8080\nSPRING_PROFILES_ACTIVE=dev\nUNIFILE_LOCAL_STORAGE_ALLOWLIST=D:/DACN/allowed_folders\nML_WORKER_URL=http://localhost:8000\n\n# --- MCP Server (Java Spring AI MCP) ---\nMCP_PORT=8090\nCORE_BACKEND_URL=http://localhost:8080\n\n# --- ML Worker (FastAPI Python) ---\nML_WORKER_PORT=8000\nML_MODEL_NAME=sentence-transformers/clip-ViT-B-32-multilingual-v1\nML_DEVICE=cpu\n\n# --- Google OAuth2 Credentials (Prepared for W2) ---\nGOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=your-google-oauth-client-secret\nGOOGLE_REDIRECT_URI=http://localhost:8080/api/v1/providers/google/oauth/callback\n\n# --- Optional pgAdmin ---\nPGADMIN_PORT=5050\nPGADMIN_EMAIL=admin@unifile.local\nPGADMIN_PASSWORD=admin\n"
+    },
+    {
+      "path": "core-backend/src/main/resources/db/migration/V1__init.sql",
+      "type": "ddl",
+      "description": "PostgreSQL + pgvector Flyway migration script with all 7 tables and indexes",
+      "content": "-- =============================================================================\n-- UniFile AI - Database Schema Definition (V1__init.sql)\n-- Architecture Constraint: All internal PK/FKs use BIGINT / Java Long.\n-- Provider source IDs are external Strings (VARCHAR / TEXT).\n-- Vector dimension: 512 (sentence-transformers/clip-ViT-B-32-multilingual-v1)\n-- =============================================================================\n\n-- Enable required extensions\nCREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION IF NOT EXISTS pg_trgm;\n\n-- 1. USERS TABLE\nCREATE TABLE users (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    email VARCHAR(255) NOT NULL UNIQUE,\n    full_name VARCHAR(255),\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 2. PROVIDER CONNECTION TABLE\nCREATE TABLE provider_connection (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n    provider_type VARCHAR(50) NOT NULL, -- 'LOCAL', 'GOOGLE_DRIVE', 'ONEDRIVE'\n    status VARCHAR(50) NOT NULL DEFAULT 'CONNECTED', -- 'CONNECTED', 'DISCONNECTED', 'ERROR'\n    credentials_ref TEXT, -- Encrypted vault/file reference or safe token reference\n    capabilities JSONB NOT NULL DEFAULT '{}'::jsonb, -- e.g. {\"can_read\": true, \"can_write\": true, \"can_delete\": false}\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 3. FILE RECORD TABLE\nCREATE TABLE file_record (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    connection_id BIGINT NOT NULL REFERENCES provider_connection(id) ON DELETE CASCADE,\n    source_file_id VARCHAR(512) NOT NULL, -- Provider native string ID (e.g., Google Drive ID)\n    source_parent_id VARCHAR(512),        -- Parent directory string ID in provider\n    name VARCHAR(512) NOT NULL,\n    mime_type VARCHAR(255),\n    size_bytes BIGINT,\n    path_or_url TEXT,                     -- Canonical local path or cloud web link\n    modified_at TIMESTAMPTZ,              -- Provider last modified time\n    content_fingerprint VARCHAR(128),     -- Hash/MD5/ETag for delta change detection\n    deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT uq_file_source UNIQUE (connection_id, source_file_id)\n);\n\n-- 4. CONTENT INDEX TABLE\nCREATE TABLE content_index (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    file_id BIGINT NOT NULL REFERENCES file_record(id) ON DELETE CASCADE,\n    index_kind VARCHAR(50) NOT NULL,      -- 'METADATA', 'TEXT', 'IMAGE_EMBEDDING'\n    extracted_text TEXT,                  -- Extracted plaintext from TXT/PDF\n    embedding vector(512),                -- Multilingual CLIP ViT-B/32 (512 dimensions)\n    model_version VARCHAR(100),           -- e.g., 'clip-ViT-B-32-multilingual-v1'\n    indexed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 5. SYNC JOB TABLE\nCREATE TABLE sync_job (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    connection_id BIGINT NOT NULL REFERENCES provider_connection(id) ON DELETE CASCADE,\n    status VARCHAR(50) NOT NULL DEFAULT 'QUEUED', -- 'QUEUED', 'RUNNING', 'COMPLETED', 'FAILED'\n    scanned_count INT NOT NULL DEFAULT 0,\n    failed_count INT NOT NULL DEFAULT 0,\n    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    finished_at TIMESTAMPTZ\n);\n\n-- 6. INDEX ERROR TABLE\nCREATE TABLE index_error (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    sync_job_id BIGINT NOT NULL REFERENCES sync_job(id) ON DELETE CASCADE,\n    source_file_id VARCHAR(512),\n    error_code VARCHAR(100) NOT NULL,\n    error_message TEXT,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 7. AUDIT LOG TABLE\nCREATE TABLE audit_log (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n    action VARCHAR(100) NOT NULL,         -- 'FILE_READ', 'FILE_DOWNLOAD', 'FILE_DELETE', etc.\n    file_id BIGINT,                       -- Soft reference to file_record(id)\n    details JSONB DEFAULT '{}'::jsonb,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- INDEXES FOR PERFORMANCE & RELIABILITY\nCREATE INDEX idx_provider_connection_user ON provider_connection(user_id);\nCREATE INDEX idx_file_record_connection ON file_record(connection_id);\nCREATE INDEX idx_file_record_deleted ON file_record(deleted);\nCREATE INDEX idx_file_record_name_trgm ON file_record USING gin (name gin_trgm_ops);\n\nCREATE INDEX idx_content_index_file ON content_index(file_id);\nCREATE INDEX idx_content_index_kind ON content_index(index_kind);\nCREATE INDEX idx_content_index_model ON content_index(model_version);\n\n-- HNSW Vector index for Cosine Distance similarity queries (<=> operator)\nCREATE INDEX idx_content_index_embedding_hnsw \nON content_index \nUSING hnsw (embedding vector_cosine_ops)\nWHERE embedding IS NOT NULL;\n\n-- Full-text search index for extracted document text\nCREATE INDEX idx_content_index_text_gin \nON content_index \nUSING gin (to_tsvector('simple', coalesce(extracted_text, '')))\nWHERE extracted_text IS NOT NULL;\n\nCREATE INDEX idx_sync_job_connection ON sync_job(connection_id);\nCREATE INDEX idx_index_error_sync_job ON index_error(sync_job_id);\nCREATE INDEX idx_audit_log_user ON audit_log(user_id);\nCREATE INDEX idx_audit_log_file ON audit_log(file_id);\n\n-- SEED INITIAL DEMO USER\nINSERT INTO users (id, email, full_name) \nVALUES (1, 'demo.user@unifile.local', 'UniFile Demo User')\nON CONFLICT (id) DO NOTHING;\n"
+    },
+    {
+      "path": "core-backend/src/main/resources/application.yml",
+      "type": "config",
+      "description": "Spring Boot Core application configuration",
+      "content": "server:\n  port: ${CORE_PORT:8080}\n  servlet:\n    context-path: /\n\nspring:\n  application:\n    name: unifile-core-backend\n  datasource:\n    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:unifile}\n    username: ${POSTGRES_USER:unifile_user}\n    password: ${POSTGRES_PASSWORD:unifile_password}\n    driver-class-name: org.postgresql.Driver\n  jpa:\n    hibernate:\n      ddl-auto: validate\n    properties:\n      hibernate:\n        format_sql: true\n        jdbc:\n          time_zone: UTC\n    show-sql: false\n  flyway:\n    enabled: true\n    baseline-on-migrate: true\n    locations: classpath:db/migration\n\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: health,info,metrics\n  endpoint:\n    health:\n      show-details: always\n\nspringdoc:\n  api-docs:\n    path: /v3/api-docs\n  swagger-ui:\n    path: /swagger-ui.html\n    operations-sorter: method\n    tags-sorter: alpha\n\napp:\n  ml-worker:\n    url: ${ML_WORKER_URL:http://localhost:8000}\n    connect-timeout-ms: 5000\n    read-timeout-ms: 15000\n  local-storage:\n    allowlist: ${UNIFILE_LOCAL_STORAGE_ALLOWLIST:D:/DACN/allowed_folders}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/CoreApplication.java",
+      "type": "code",
+      "description": "Core application entry point",
+      "content": "package com.unifile.core;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\nimport org.springframework.scheduling.annotation.EnableAsync;\n\n@SpringBootApplication\n@EnableAsync\npublic class CoreApplication {\n    public static void main(String[] args) {\n        SpringApplication.run(CoreApplication.class, args);\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/config/OpenApiConfig.java",
+      "type": "code",
+      "description": "SpringDoc OpenAPI 3.0 configuration bean",
+      "content": "package com.unifile.core.config;\n\nimport io.swagger.v3.oas.models.OpenAPI;\nimport io.swagger.v3.oas.models.info.Contact;\nimport io.swagger.v3.oas.models.info.Info;\nimport io.swagger.v3.oas.models.info.License;\nimport io.swagger.v3.oas.models.servers.Server;\nimport org.springframework.context.annotation.Bean;\nimport org.springframework.context.annotation.Configuration;\n\nimport java.util.List;\n\n@Configuration\npublic class OpenApiConfig {\n\n    @Bean\n    public OpenAPI unifileOpenAPI() {\n        return new OpenAPI()\n            .info(new Info()\n                .title(\"UniFile AI - Unified File Management & Intelligent Search API\")\n                .description(\"Core REST API contract for UniFile AI platform. Provides unified file operations across local storage, Google Drive, AI vector search, and MCP gateway integration.\")\n                .version(\"1.1\")\n                .contact(new Contact().name(\"UniFile AI Architect Team\").email(\"architect@unifile.local\"))\n                .license(new License().name(\"Apache 2.0\").url(\"https://springdoc.org\")))\n            .servers(List.of(\n                new Server().url(\"http://localhost:8080\").description(\"Local Development Server\"),\n                new Server().url(\"http://core-backend:8080\").description(\"Docker Internal Network\")\n            ));\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/controller/HealthController.java",
+      "type": "code",
+      "description": "Core health check controller",
+      "content": "package com.unifile.core.controller;\n\nimport io.swagger.v3.oas.annotations.Operation;\nimport io.swagger.v3.oas.annotations.tags.Tag;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RestController;\n\nimport java.time.Instant;\nimport java.util.Map;\n\n@RestController\n@RequestMapping(\"/api/v1/health\")\n@Tag(name = \"Health Check\", description = \"Endpoints for checking Core service health & status\")\npublic class HealthController {\n\n    @GetMapping\n    @Operation(summary = \"Check Core Service Health\", description = \"Returns UP status with current server UTC timestamp\")\n    public ResponseEntity<Map<String, Object>> getHealth() {\n        return ResponseEntity.ok(Map.of(\n            \"status\", \"UP\",\n            \"service\", \"unifile-core-backend\",\n            \"timestamp\", Instant.now().toString(),\n            \"version\", \"1.0.0-SNAPSHOT\"\n        ));\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/controller/ProviderController.java",
+      "type": "code",
+      "description": "Storage provider management controller stub with OpenAPI annotations",
+      "content": "package com.unifile.core.controller;\n\nimport com.unifile.core.dto.request.RegisterLocalProviderRequest;\nimport com.unifile.core.dto.response.ProviderConnectionResponse;\nimport io.swagger.v3.oas.annotations.Operation;\nimport io.swagger.v3.oas.annotations.Parameter;\nimport io.swagger.v3.oas.annotations.responses.ApiResponse;\nimport io.swagger.v3.oas.annotations.responses.ApiResponses;\nimport io.swagger.v3.oas.annotations.tags.Tag;\nimport jakarta.validation.Valid;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.*;\n\nimport java.util.Collections;\nimport java.util.List;\nimport java.util.Map;\n\n@RestController\n@RequestMapping(\"/api/v1/providers\")\n@Tag(name = \"Providers Management\", description = \"Connect and manage storage providers (Local folders, Google Drive, OneDrive)\")\npublic class ProviderController {\n\n    @GetMapping\n    @Operation(summary = \"List Connected Providers\", description = \"Retrieves all storage provider connections for authenticated user\")\n    @ApiResponse(responseCode = \"200\", description = \"List of connected providers\")\n    public ResponseEntity<List<ProviderConnectionResponse>> listProviders() {\n        return ResponseEntity.ok(Collections.emptyList());\n    }\n\n    @PostMapping(\"/local\")\n    @Operation(summary = \"Register Local Directory Root\", description = \"Registers an allowlisted local folder path as a file provider\")\n    @ApiResponses({\n        @ApiResponse(responseCode = \"201\", description = \"Provider registered successfully\"),\n        @ApiResponse(responseCode = \"400\", description = \"Path outside allowlist or invalid\")\n    })\n    public ResponseEntity<ProviderConnectionResponse> registerLocal(\n            @Valid @RequestBody RegisterLocalProviderRequest request) {\n        return ResponseEntity.status(HttpStatus.CREATED).body(\n            new ProviderConnectionResponse(1L, \"LOCAL\", \"CONNECTED\", Map.of(\"can_read\", true, \"can_write\", true))\n        );\n    }\n\n    @GetMapping(\"/google/oauth/start\")\n    @Operation(summary = \"Initiate Google Drive OAuth Flow\", description = \"Returns Google OAuth2 authorization URL\")\n    public ResponseEntity<Map<String, String>> startGoogleOAuth() {\n        return ResponseEntity.ok(Map.of(\"authorization_url\", \"https://accounts.google.com/o/oauth2/v2/auth?...\"));\n    }\n\n    @GetMapping(\"/google/oauth/callback\")\n    @Operation(summary = \"Google Drive OAuth Callback\", description = \"Handles Google OAuth2 redirect with code and state parameters\")\n    public ResponseEntity<ProviderConnectionResponse> handleGoogleCallback(\n            @Parameter(description = \"OAuth authorization code\") @RequestParam String code,\n            @Parameter(description = \"CSRF state parameter\") @RequestParam String state) {\n        return ResponseEntity.ok(new ProviderConnectionResponse(2L, \"GOOGLE_DRIVE\", \"CONNECTED\", Map.of(\"can_read\", true)));\n    }\n\n    @DeleteMapping(\"/{id}\")\n    @Operation(summary = \"Disconnect Provider\", description = \"Disconnects provider and revokes internal credentials using internal BIGINT ID\")\n    @ApiResponses({\n        @ApiResponse(responseCode = \"204\", description = \"Provider disconnected\"),\n        @ApiResponse(responseCode = \"404\", description = \"Provider not found\")\n    })\n    public ResponseEntity<Void> disconnectProvider(\n            @Parameter(description = \"Internal BIGINT Connection ID\", example = \"1\") @PathVariable(\"id\") Long id) {\n        return ResponseEntity.noContent().build();\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/controller/FileController.java",
+      "type": "code",
+      "description": "Unified file operations controller stub with OpenAPI annotations",
+      "content": "package com.unifile.core.controller;\n\nimport com.unifile.core.dto.request.RenameFileRequest;\nimport com.unifile.core.dto.response.FileRecordResponse;\nimport com.unifile.core.dto.response.PagedResponse;\nimport io.swagger.v3.oas.annotations.Operation;\nimport io.swagger.v3.oas.annotations.Parameter;\nimport io.swagger.v3.oas.annotations.responses.ApiResponse;\nimport io.swagger.v3.oas.annotations.responses.ApiResponses;\nimport io.swagger.v3.oas.annotations.tags.Tag;\nimport jakarta.validation.Valid;\nimport org.springframework.core.io.ByteArrayResource;\nimport org.springframework.core.io.Resource;\nimport org.springframework.http.HttpHeaders;\nimport org.springframework.http.MediaType;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.*;\nimport org.springframework.web.multipart.MultipartFile;\n\nimport java.util.Collections;\n\n@RestController\n@RequestMapping(\"/api/v1/files\")\n@Tag(name = \"Files Operations\", description = \"Unified file browsing, metadata inspection, upload, download, rename, and deletion\")\npublic class FileController {\n\n    @GetMapping\n    @Operation(summary = \"List Files in Directory\", description = \"Browse files filtered by provider connection and parent directory ID\")\n    public ResponseEntity<PagedResponse<FileRecordResponse>> listFiles(\n            @Parameter(description = \"Internal BIGINT Connection ID\", example = \"1\") @RequestParam(name = \"connection_id\", required = false) Long connectionId,\n            @Parameter(description = \"External String source_parent_id\", example = \"root\") @RequestParam(name = \"parent_id\", required = false) String parentId,\n            @Parameter(description = \"Page number (0-indexed)\", example = \"0\") @RequestParam(defaultValue = \"0\") int page,\n            @Parameter(description = \"Page size limit\", example = \"20\") @RequestParam(defaultValue = \"20\") int size) {\n        return ResponseEntity.ok(new PagedResponse<>(Collections.emptyList(), page, size, 0L));\n    }\n\n    @GetMapping(\"/{file_id}\")\n    @Operation(summary = \"Get File Metadata\", description = \"Fetch detailed metadata for a file using internal BIGINT ID\")\n    @ApiResponses({\n        @ApiResponse(responseCode = \"200\", description = \"File metadata details\"),\n        @ApiResponse(responseCode = \"404\", description = \"File not found or access denied\")\n    })\n    public ResponseEntity<FileRecordResponse> getFileMetadata(\n            @Parameter(description = \"Internal BIGINT File ID\", example = \"1024\") @PathVariable(\"file_id\") Long fileId) {\n        return ResponseEntity.ok(FileRecordResponse.stub(fileId));\n    }\n\n    @GetMapping(\"/{file_id}/content\")\n    @Operation(summary = \"Download / Stream File Content\", description = \"Streams raw bytes of the file with authorization check\")\n    public ResponseEntity<Resource> downloadContent(\n            @Parameter(description = \"Internal BIGINT File ID\", example = \"1024\") @PathVariable(\"file_id\") Long fileId) {\n        ByteArrayResource resource = new ByteArrayResource(new byte[0]);\n        return ResponseEntity.ok()\n            .header(HttpHeaders.CONTENT_DISPOSITION, \"attachment; filename=\\\"file_\" + fileId + \"\\\"\")\n            .contentType(MediaType.APPLICATION_OCTET_STREAM)\n            .body(resource);\n    }\n\n    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)\n    @Operation(summary = \"Upload File\", description = \"Upload file into specific provider connection and destination folder\")\n    public ResponseEntity<FileRecordResponse> uploadFile(\n            @Parameter(description = \"Target Connection BIGINT ID\", example = \"1\") @RequestParam(\"connection_id\") Long connectionId,\n            @Parameter(description = \"Target parent folder string ID\", example = \"root\") @RequestParam(name = \"parent_id\", required = false) String parentId,\n            @RequestPart(\"file\") MultipartFile file) {\n        return ResponseEntity.ok(FileRecordResponse.stub(2048L));\n    }\n\n    @PatchMapping(\"/{file_id}\")\n    @Operation(summary = \"Rename File\", description = \"Updates file name at the provider if supported by connector\")\n    public ResponseEntity<FileRecordResponse> renameFile(\n            @Parameter(description = \"Internal BIGINT File ID\", example = \"1024\") @PathVariable(\"file_id\") Long fileId,\n            @Valid @RequestBody RenameFileRequest request) {\n        return ResponseEntity.ok(FileRecordResponse.stub(fileId));\n    }\n\n    @DeleteMapping(\"/{file_id}\")\n    @Operation(summary = \"Delete File (Trash / Permanent)\", description = \"Requires explicit confirmation token to prevent accidental AI deletion\")\n    @ApiResponses({\n        @ApiResponse(responseCode = \"204\", description = \"File deleted successfully\"),\n        @ApiResponse(responseCode = \"400\", description = \"Confirmation token invalid or missing\"),\n        @ApiResponse(responseCode = \"403\", description = \"Access denied or delete disallowed by provider\")\n    })\n    public ResponseEntity<Void> deleteFile(\n            @Parameter(description = \"Internal BIGINT File ID\", example = \"1024\") @PathVariable(\"file_id\") Long fileId,\n            @Parameter(description = \"Explicit confirmation token\", required = true) @RequestParam(name = \"confirm_token\") String confirmToken) {\n        return ResponseEntity.noContent().build();\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/controller/IndexJobController.java",
+      "type": "code",
+      "description": "Indexing jobs controller stub with OpenAPI annotations",
+      "content": "package com.unifile.core.controller;\n\nimport com.unifile.core.dto.response.SyncJobResponse;\nimport io.swagger.v3.oas.annotations.Operation;\nimport io.swagger.v3.oas.annotations.Parameter;\nimport io.swagger.v3.oas.annotations.responses.ApiResponse;\nimport io.swagger.v3.oas.annotations.tags.Tag;\nimport org.springframework.http.HttpStatus;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.*;\n\nimport java.time.Instant;\n\n@RestController\n@RequestMapping(\"/api/v1\")\n@Tag(name = \"Indexing & Sync Jobs\", description = \"Trigger and monitor asynchronous file scanning and vector indexing jobs\")\npublic class IndexJobController {\n\n    @PostMapping(\"/connections/{id}/index-jobs\")\n    @Operation(summary = \"Trigger Index / Sync Job\", description = \"Initiates background file discovery, text extraction, and CLIP embedding generation\")\n    @ApiResponse(responseCode = \"202\", description = \"Job queued successfully with job_id\")\n    public ResponseEntity<SyncJobResponse> triggerIndexJob(\n            @Parameter(description = \"Internal BIGINT Connection ID\", example = \"1\") @PathVariable(\"id\") Long id) {\n        return ResponseEntity.status(HttpStatus.ACCEPTED).body(\n            new SyncJobResponse(100L, id, \"QUEUED\", 0, 0, Instant.now(), null)\n        );\n    }\n\n    @GetMapping(\"/index-jobs/{job_id}\")\n    @Operation(summary = \"Get Index Job Status\", description = \"Retrieves live progress (scanned count, failed count, status) of sync job\")\n    public ResponseEntity<SyncJobResponse> getJobStatus(\n            @Parameter(description = \"Internal BIGINT Sync Job ID\", example = \"100\") @PathVariable(\"job_id\") Long jobId) {\n        return ResponseEntity.ok(\n            new SyncJobResponse(jobId, 1L, \"RUNNING\", 45, 0, Instant.now().minusSeconds(10), null)\n        );\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/controller/SearchController.java",
+      "type": "code",
+      "description": "Unified search controller stub with OpenAPI annotations",
+      "content": "package com.unifile.core.controller;\n\nimport com.unifile.core.dto.response.SearchResponse;\nimport io.swagger.v3.oas.annotations.Operation;\nimport io.swagger.v3.oas.annotations.Parameter;\nimport io.swagger.v3.oas.annotations.tags.Tag;\nimport org.springframework.http.ResponseEntity;\nimport org.springframework.web.bind.annotation.GetMapping;\nimport org.springframework.web.bind.annotation.RequestMapping;\nimport org.springframework.web.bind.annotation.RequestParam;\nimport org.springframework.web.bind.annotation.RestController;\n\nimport java.util.Collections;\nimport java.util.List;\n\n@RestController\n@RequestMapping(\"/api/v1/search\")\n@Tag(name = \"Unified Search\", description = \"Execute keyword and semantic text-to-image queries across all connected storage providers\")\npublic class SearchController {\n\n    @GetMapping\n    @Operation(summary = \"Execute Multi-Source Search\", description = \"Supports keyword full-text matching or semantic text-to-image vector similarity\")\n    public ResponseEntity<SearchResponse> search(\n            @Parameter(description = \"Search query string (e.g., 'món phở')\", required = true, example = \"món phở\") @RequestParam String q,\n            @Parameter(description = \"Search mode: keyword, semantic, or hybrid\", example = \"semantic\") @RequestParam(defaultValue = \"keyword\") String mode,\n            @Parameter(description = \"Filter by specific connection BIGINT IDs\") @RequestParam(name = \"connection_ids\", required = false) List<Long> connectionIds,\n            @Parameter(description = \"Filter by MIME types (e.g. image/jpeg, application/pdf)\") @RequestParam(name = \"file_types\", required = false) List<String> fileTypes,\n            @Parameter(description = \"Max number of results to return\", example = \"20\") @RequestParam(defaultValue = \"20\") int limit,\n            @Parameter(description = \"Pagination offset/page\", example = \"0\") @RequestParam(defaultValue = \"0\") int page) {\n        return ResponseEntity.ok(new SearchResponse(q, mode, Collections.emptyList(), null));\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/request/RegisterLocalProviderRequest.java",
+      "type": "code",
+      "description": "DTO to register local folder",
+      "content": "package com.unifile.core.dto.request;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport jakarta.validation.constraints.NotBlank;\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Request body to register an allowlisted local folder\")\npublic class RegisterLocalProviderRequest {\n\n    @NotBlank(message = \"Local directory path is required\")\n    @Schema(description = \"Absolute local folder path inside allowlist\", example = \"/data/allowlisted_folders/documents\")\n    private String rootPath;\n\n    @Schema(description = \"Friendly display label for the connection\", example = \"My Local Archive\")\n    private String alias;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/request/RenameFileRequest.java",
+      "type": "code",
+      "description": "DTO to rename file",
+      "content": "package com.unifile.core.dto.request;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport jakarta.validation.constraints.NotBlank;\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Request body to rename a file\")\npublic class RenameFileRequest {\n\n    @NotBlank(message = \"New file name is required\")\n    @Schema(description = \"New file name including extension\", example = \"updated_report.pdf\")\n    private String newName;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/response/ProviderConnectionResponse.java",
+      "type": "code",
+      "description": "Provider connection DTO",
+      "content": "package com.unifile.core.dto.response;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.util.Map;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Storage provider connection status and capabilities\")\npublic class ProviderConnectionResponse {\n\n    @Schema(description = \"Internal BIGINT connection ID\", example = \"1\")\n    private Long id;\n\n    @Schema(description = \"Provider type (LOCAL, GOOGLE_DRIVE, ONEDRIVE)\", example = \"GOOGLE_DRIVE\")\n    private String providerType;\n\n    @Schema(description = \"Connection status (CONNECTED, DISCONNECTED, ERROR)\", example = \"CONNECTED\")\n    private String status;\n\n    @Schema(description = \"Capabilities supported by this provider connector\")\n    private Map<String, Object> capabilities;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/response/FileRecordResponse.java",
+      "type": "code",
+      "description": "File record metadata DTO",
+      "content": "package com.unifile.core.dto.response;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport lombok.AllArgsConstructor;\nimport lombok.Builder;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.time.Instant;\n\n@Data\n@Builder\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Unified file record metadata\")\npublic class FileRecordResponse {\n\n    @Schema(description = \"Internal BIGINT File ID\", example = \"1024\")\n    private Long id;\n\n    @Schema(description = \"Internal BIGINT Connection ID\", example = \"1\")\n    private Long connectionId;\n\n    @Schema(description = \"External native source file ID from provider\", example = \"1AbCxyz_DriveFileId\")\n    private String sourceFileId;\n\n    @Schema(description = \"File name\", example = \"photo_pho_bo.jpg\")\n    private String name;\n\n    @Schema(description = \"MIME type\", example = \"image/jpeg\")\n    private String mimeType;\n\n    @Schema(description = \"Size in bytes\", example = \"2048576\")\n    private Long sizeBytes;\n\n    @Schema(description = \"Source parent directory ID\", example = \"root\")\n    private String sourceParentId;\n\n    @Schema(description = \"Path or web URL\", example = \"/Food/photo_pho_bo.jpg\")\n    private String pathOrUrl;\n\n    @Schema(description = \"Last modified timestamp at provider\")\n    private Instant modifiedAt;\n\n    @Schema(description = \"Soft delete status flag\", example = \"false\")\n    private Boolean deleted;\n\n    public static FileRecordResponse stub(Long id) {\n        return FileRecordResponse.builder()\n            .id(id)\n            .connectionId(1L)\n            .sourceFileId(\"provider_item_\" + id)\n            .name(\"stub_file_\" + id + \".dat\")\n            .mimeType(\"application/octet-stream\")\n            .sizeBytes(1024L)\n            .sourceParentId(\"root\")\n            .pathOrUrl(\"/stub/file_\" + id)\n            .modifiedAt(Instant.now())\n            .deleted(false)\n            .build();\n    }\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/response/PagedResponse.java",
+      "type": "code",
+      "description": "Pagination wrapper DTO",
+      "content": "package com.unifile.core.dto.response;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.util.List;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Generic paginated wrapper\")\npublic class PagedResponse<T> {\n\n    @Schema(description = \"Items in current page\")\n    private List<T> items;\n\n    @Schema(description = \"Current page index (0-based)\", example = \"0\")\n    private int page;\n\n    @Schema(description = \"Page size limit\", example = \"20\")\n    private int size;\n\n    @Schema(description = \"Total element count\", example = \"150\")\n    private Long totalElements;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/response/SyncJobResponse.java",
+      "type": "code",
+      "description": "Sync job progress DTO",
+      "content": "package com.unifile.core.dto.response;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.time.Instant;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Sync and indexing background job status\")\npublic class SyncJobResponse {\n\n    @Schema(description = \"Internal BIGINT Sync Job ID\", example = \"100\")\n    private Long id;\n\n    @Schema(description = \"Connection BIGINT ID being synced\", example = \"1\")\n    private Long connectionId;\n\n    @Schema(description = \"Job execution status (QUEUED, RUNNING, COMPLETED, FAILED)\", example = \"RUNNING\")\n    private String status;\n\n    @Schema(description = \"Count of successfully scanned files\", example = \"120\")\n    private Integer scannedCount;\n\n    @Schema(description = \"Count of failed files\", example = \"2\")\n    private Integer failedCount;\n\n    @Schema(description = \"Job start timestamp\")\n    private Instant startedAt;\n\n    @Schema(description = \"Job completion timestamp (null if still active)\")\n    private Instant finishedAt;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/response/SearchResponse.java",
+      "type": "code",
+      "description": "Unified search response DTO",
+      "content": "package com.unifile.core.dto.response;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.util.List;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Unified search result set\")\npublic class SearchResponse {\n\n    @Schema(description = \"Executed query string\", example = \"món phở\")\n    private String query;\n\n    @Schema(description = \"Search mode executed (keyword, semantic, hybrid)\", example = \"semantic\")\n    private String mode;\n\n    @Schema(description = \"Ranked list of matching files\")\n    private List<SearchResultItem> results;\n\n    @Schema(description = \"Next cursor for pagination\", example = \"null\")\n    private String nextCursor;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/dto/response/SearchResultItem.java",
+      "type": "code",
+      "description": "Search item detail DTO",
+      "content": "package com.unifile.core.dto.response;\n\nimport io.swagger.v3.oas.annotations.media.Schema;\nimport lombok.AllArgsConstructor;\nimport lombok.Builder;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\n@Data\n@Builder\n@NoArgsConstructor\n@AllArgsConstructor\n@Schema(description = \"Single matched file item in search response\")\npublic class SearchResultItem {\n\n    @Schema(description = \"Internal BIGINT File ID\", example = \"1024\")\n    private Long fileId;\n\n    @Schema(description = \"File name\", example = \"IMG_1045.jpg\")\n    private String name;\n\n    @Schema(description = \"Storage provider type\", example = \"GOOGLE_DRIVE\")\n    private String provider;\n\n    @Schema(description = \"MIME type\", example = \"image/jpeg\")\n    private String mimeType;\n\n    @Schema(description = \"Relative similarity score or BM25 score\", example = \"0.82\")\n    private Double score;\n\n    @Schema(description = \"Source path or link in provider\", example = \"/Food/IMG_1045.jpg\")\n    private String sourcePath;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/entity/UserEntity.java",
+      "type": "code",
+      "description": "JPA entity for users table",
+      "content": "package com.unifile.core.entity;\n\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\n\nimport java.time.Instant;\n\n@Entity\n@Table(name = \"users\")\n@Getter\n@Setter\n@NoArgsConstructor\npublic class UserEntity {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(nullable = false, unique = true)\n    private String email;\n\n    @Column(name = \"full_name\")\n    private String fullName;\n\n    @Column(name = \"created_at\", nullable = false, updatable = false)\n    private Instant createdAt = Instant.now();\n\n    @Column(name = \"updated_at\", nullable = false)\n    private Instant updatedAt = Instant.now();\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/entity/ProviderConnectionEntity.java",
+      "type": "code",
+      "description": "JPA entity for provider_connection table",
+      "content": "package com.unifile.core.entity;\n\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\nimport org.hibernate.annotations.JdbcTypeCode;\nimport org.hibernate.type.SqlTypes;\n\nimport java.time.Instant;\nimport java.util.Map;\n\n@Entity\n@Table(name = \"provider_connection\")\n@Getter\n@Setter\n@NoArgsConstructor\npublic class ProviderConnectionEntity {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"user_id\", nullable = false)\n    private Long userId;\n\n    @Column(name = \"provider_type\", nullable = false, length = 50)\n    private String providerType;\n\n    @Column(nullable = false, length = 50)\n    private String status = \"CONNECTED\";\n\n    @Column(name = \"credentials_ref\")\n    private String credentialsRef;\n\n    @JdbcTypeCode(SqlTypes.JSON)\n    @Column(columnDefinition = \"jsonb\", nullable = false)\n    private Map<String, Object> capabilities = Map.of();\n\n    @Column(name = \"created_at\", nullable = false, updatable = false)\n    private Instant createdAt = Instant.now();\n\n    @Column(name = \"updated_at\", nullable = false)\n    private Instant updatedAt = Instant.now();\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/entity/FileRecordEntity.java",
+      "type": "code",
+      "description": "JPA entity for file_record table with BIGINT id and String sourceFileId",
+      "content": "package com.unifile.core.entity;\n\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\n\nimport java.time.Instant;\n\n@Entity\n@Table(name = \"file_record\", uniqueConstraints = {\n    @UniqueConstraint(name = \"uq_file_source\", columnNames = {\"connection_id\", \"source_file_id\"})\n})\n@Getter\n@Setter\n@NoArgsConstructor\npublic class FileRecordEntity {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"connection_id\", nullable = false)\n    private Long connectionId;\n\n    @Column(name = \"source_file_id\", nullable = false, length = 512)\n    private String sourceFileId; // Provider string ID, NOT Long\n\n    @Column(name = \"source_parent_id\", length = 512)\n    private String sourceParentId;\n\n    @Column(nullable = false, length = 512)\n    private String name;\n\n    @Column(name = \"mime_type\", length = 255)\n    private String mimeType;\n\n    @Column(name = \"size_bytes\")\n    private Long sizeBytes;\n\n    @Column(name = \"path_or_url\", columnDefinition = \"TEXT\")\n    private String pathOrUrl;\n\n    @Column(name = \"modified_at\")\n    private Instant modifiedAt;\n\n    @Column(name = \"content_fingerprint\", length = 128)\n    private String contentFingerprint;\n\n    @Column(nullable = false)\n    private Boolean deleted = false;\n\n    @Column(name = \"created_at\", nullable = false, updatable = false)\n    private Instant createdAt = Instant.now();\n\n    @Column(name = \"updated_at\", nullable = false)\n    private Instant updatedAt = Instant.now();\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/entity/ContentIndexEntity.java",
+      "type": "code",
+      "description": "JPA entity for content_index table with vector(512)",
+      "content": "package com.unifile.core.entity;\n\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\n\nimport java.time.Instant;\n\n@Entity\n@Table(name = \"content_index\")\n@Getter\n@Setter\n@NoArgsConstructor\npublic class ContentIndexEntity {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"file_id\", nullable = false)\n    private Long fileId;\n\n    @Column(name = \"index_kind\", nullable = false, length = 50)\n    private String indexKind; // METADATA, TEXT, IMAGE_EMBEDDING\n\n    @Column(name = \"extracted_text\", columnDefinition = \"TEXT\")\n    private String extractedText;\n\n    // pgvector representation (vector(512))\n    @Column(name = \"embedding\", columnDefinition = \"vector(512)\")\n    private String embedding;\n\n    @Column(name = \"model_version\", length = 100)\n    private String modelVersion;\n\n    @Column(name = \"indexed_at\", nullable = false)\n    private Instant indexedAt = Instant.now();\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/entity/SyncJobEntity.java",
+      "type": "code",
+      "description": "JPA entity for sync_job table",
+      "content": "package com.unifile.core.entity;\n\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\n\nimport java.time.Instant;\n\n@Entity\n@Table(name = \"sync_job\")\n@Getter\n@Setter\n@NoArgsConstructor\npublic class SyncJobEntity {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"connection_id\", nullable = false)\n    private Long connectionId;\n\n    @Column(nullable = false, length = 50)\n    private String status = \"QUEUED\";\n\n    @Column(name = \"scanned_count\", nullable = false)\n    private Integer scannedCount = 0;\n\n    @Column(name = \"failed_count\", nullable = false)\n    private Integer failedCount = 0;\n\n    @Column(name = \"started_at\", nullable = false)\n    private Instant startedAt = Instant.now();\n\n    @Column(name = \"finished_at\")\n    private Instant finishedAt;\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/entity/IndexErrorEntity.java",
+      "type": "code",
+      "description": "JPA entity for index_error table",
+      "content": "package com.unifile.core.entity;\n\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\n\nimport java.time.Instant;\n\n@Entity\n@Table(name = \"index_error\")\n@Getter\n@Setter\n@NoArgsConstructor\npublic class IndexErrorEntity {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"sync_job_id\", nullable = false)\n    private Long syncJobId;\n\n    @Column(name = \"source_file_id\", length = 512)\n    private String sourceFileId;\n\n    @Column(name = \"error_code\", nullable = false, length = 100)\n    private String errorCode;\n\n    @Column(name = \"error_message\", columnDefinition = \"TEXT\")\n    private String errorMessage;\n\n    @Column(name = \"created_at\", nullable = false, updatable = false)\n    private Instant createdAt = Instant.now();\n}\n"
+    },
+    {
+      "path": "core-backend/src/main/java/com/unifile/core/entity/AuditLogEntity.java",
+      "type": "code",
+      "description": "JPA entity for audit_log table",
+      "content": "package com.unifile.core.entity;\n\nimport jakarta.persistence.*;\nimport lombok.Getter;\nimport lombok.NoArgsConstructor;\nimport lombok.Setter;\nimport org.hibernate.annotations.JdbcTypeCode;\nimport org.hibernate.type.SqlTypes;\n\nimport java.time.Instant;\nimport java.util.Map;\n\n@Entity\n@Table(name = \"audit_log\")\n@Getter\n@Setter\n@NoArgsConstructor\npublic class AuditLogEntity {\n\n    @Id\n    @GeneratedValue(strategy = GenerationType.IDENTITY)\n    private Long id;\n\n    @Column(name = \"user_id\", nullable = false)\n    private Long userId;\n\n    @Column(nullable = false, length = 100)\n    private String action;\n\n    @Column(name = \"file_id\")\n    private Long fileId;\n\n    @JdbcTypeCode(SqlTypes.JSON)\n    @Column(columnDefinition = \"jsonb\")\n    private Map<String, Object> details = Map.of();\n\n    @Column(name = \"created_at\", nullable = false, updatable = false)\n    private Instant createdAt = Instant.now();\n}\n"
+    },
+    {
+      "path": "mcp-server/src/main/resources/application.yml",
+      "type": "config",
+      "description": "MCP Server application configuration",
+      "content": "server:\n  port: ${SERVER_PORT:8090}\n\nspring:\n  application:\n    name: unifile-mcp-server\n  ai:\n    mcp:\n      server:\n        name: unifile-ai-mcp-server\n        version: 1.0.0\n        type: sync\n\nmanagement:\n  endpoints:\n    web:\n      exposure:\n        include: health,info\n  endpoint:\n    health:\n      show-details: always\n\napp:\n  core-backend:\n    base-url: ${CORE_BACKEND_URL:http://localhost:8080}\n    connect-timeout-ms: 5000\n    read-timeout-ms: 10000\n"
+    },
+    {
+      "path": "mcp-server/src/main/java/com/unifile/mcp/McpServerApplication.java",
+      "type": "code",
+      "description": "MCP Server application entry point",
+      "content": "package com.unifile.mcp;\n\nimport org.springframework.boot.SpringApplication;\nimport org.springframework.boot.autoconfigure.SpringBootApplication;\n\n@SpringBootApplication\npublic class McpServerApplication {\n    public static void main(String[] args) {\n        SpringApplication.run(McpServerApplication.class, args);\n    }\n}\n"
+    },
+    {
+      "path": "mcp-server/src/main/java/com/unifile/mcp/tools/McpFileTools.java",
+      "type": "code",
+      "description": "Spring AI MCP Tools provider delegating to Core API",
+      "content": "package com.unifile.mcp.tools;\n\nimport com.unifile.mcp.client.CoreApiClient;\nimport com.unifile.mcp.dto.*;\nimport org.springframework.ai.tool.annotation.Tool;\nimport org.springframework.ai.tool.annotation.ToolParam;\nimport org.springframework.stereotype.Component;\n\nimport java.util.List;\nimport java.util.Map;\n\n@Component\npublic class McpFileTools {\n\n    private final CoreApiClient coreApiClient;\n\n    public McpFileTools(CoreApiClient coreApiClient) {\n        this.coreApiClient = coreApiClient;\n    }\n\n    @Tool(name = \"search_files\", description = \"Search files across all connected storage providers using keyword or semantic text-to-image similarity.\")\n    public SearchToolResponse searchFiles(\n            @ToolParam(description = \"Query text, e.g. 'món phở' or 'báo cáo tài chính'\") String query,\n            @ToolParam(description = \"Search mode: 'keyword', 'semantic', or 'hybrid'\") String mode,\n            @ToolParam(description = \"Optional filter list of provider connection IDs\") List<Long> providerIds,\n            @ToolParam(description = \"Optional filter list of MIME types (e.g., image/jpeg)\") List<String> fileTypes,\n            @ToolParam(description = \"Maximum results to return (default 10)\") Integer limit) {\n        return coreApiClient.searchFiles(query, mode, providerIds, fileTypes, limit != null ? limit : 10);\n    }\n\n    @Tool(name = \"list_files\", description = \"List files and subdirectories in a given folder connection.\")\n    public ListFilesToolResponse listFiles(\n            @ToolParam(description = \"Internal BIGINT connection ID\") Long connectionId,\n            @ToolParam(description = \"Source parent directory ID (null or 'root' for top-level)\") String folderId) {\n        return coreApiClient.listFiles(connectionId, folderId);\n    }\n\n    @Tool(name = \"get_file_metadata\", description = \"Get detailed metadata for a file by its internal BIGINT ID.\")\n    public FileMetadataDto getFileMetadata(\n            @ToolParam(description = \"Internal BIGINT file ID\") Long fileId) {\n        return coreApiClient.getFileMetadata(fileId);\n    }\n\n    @Tool(name = \"read_file\", description = \"Read extracted text contents of a document (PDF, TXT) up to max_chars.\")\n    public Map<String, Object> readFile(\n            @ToolParam(description = \"Internal BIGINT file ID\") Long fileId,\n            @ToolParam(description = \"Maximum characters to return\") Integer maxChars) {\n        return coreApiClient.readFileText(fileId, maxChars != null ? maxChars : 4000);\n    }\n\n    @Tool(name = \"download_file\", description = \"Obtain secure controlled download resource or link for a file.\")\n    public Map<String, String> downloadFile(\n            @ToolParam(description = \"Internal BIGINT file ID\") Long fileId) {\n        return coreApiClient.getDownloadLink(fileId);\n    }\n\n    @Tool(name = \"delete_file\", description = \"Safely delete a file. Requires user confirmation token to execute.\")\n    public Map<String, Object> deleteFile(\n            @ToolParam(description = \"Internal BIGINT file ID\") Long fileId,\n            @ToolParam(description = \"Explicit user confirmation token\") String confirmationToken) {\n        return coreApiClient.deleteFile(fileId, confirmationToken);\n    }\n}\n"
+    },
+    {
+      "path": "mcp-server/src/main/java/com/unifile/mcp/client/CoreApiClient.java",
+      "type": "code",
+      "description": "HTTP client communicating with Core Backend",
+      "content": "package com.unifile.mcp.client;\n\nimport com.unifile.mcp.dto.FileMetadataDto;\nimport com.unifile.mcp.dto.ListFilesToolResponse;\nimport com.unifile.mcp.dto.SearchToolResponse;\nimport org.springframework.beans.factory.annotation.Value;\nimport org.springframework.stereotype.Service;\nimport org.springframework.web.client.RestClient;\n\nimport java.util.List;\nimport java.util.Map;\n\n@Service\npublic class CoreApiClient {\n\n    private final RestClient restClient;\n\n    public CoreApiClient(@Value(\"${app.core-backend.base-url:http://localhost:8080}\") String baseUrl) {\n        this.restClient = RestClient.builder()\n            .baseUrl(baseUrl)\n            .build();\n    }\n\n    public SearchToolResponse searchFiles(String q, String mode, List<Long> connIds, List<String> types, int limit) {\n        return restClient.get()\n            .uri(uriBuilder -> uriBuilder.path(\"/api/v1/search\")\n                .queryParam(\"q\", q)\n                .queryParam(\"mode\", mode != null ? mode : \"keyword\")\n                .queryParam(\"limit\", limit)\n                .build())\n            .retrieve()\n            .body(SearchToolResponse.class);\n    }\n\n    public ListFilesToolResponse listFiles(Long connectionId, String folderId) {\n        return restClient.get()\n            .uri(uriBuilder -> uriBuilder.path(\"/api/v1/files\")\n                .queryParam(\"connection_id\", connectionId)\n                .queryParam(\"parent_id\", folderId)\n                .build())\n            .retrieve()\n            .body(ListFilesToolResponse.class);\n    }\n\n    public FileMetadataDto getFileMetadata(Long fileId) {\n        return restClient.get()\n            .uri(\"/api/v1/files/{id}\", fileId)\n            .retrieve()\n            .body(FileMetadataDto.class);\n    }\n\n    public Map<String, Object> readFileText(Long fileId, int maxChars) {\n        return Map.of(\"fileId\", fileId, \"status\", \"STUB_READ\", \"maxChars\", maxChars);\n    }\n\n    public Map<String, String> getDownloadLink(Long fileId) {\n        return Map.of(\"fileId\", String.valueOf(fileId), \"downloadUrl\", \"/api/v1/files/\" + fileId + \"/content\");\n    }\n\n    public Map<String, Object> deleteFile(Long fileId, String token) {\n        restClient.delete()\n            .uri(uriBuilder -> uriBuilder.path(\"/api/v1/files/{id}\")\n                .queryParam(\"confirm_token\", token)\n                .build(fileId))\n            .retrieve()\n            .toBodilessEntity();\n        return Map.of(\"fileId\", fileId, \"deleted\", true);\n    }\n}\n"
+    },
+    {
+      "path": "mcp-server/src/main/java/com/unifile/mcp/dto/SearchToolResponse.java",
+      "type": "code",
+      "description": "MCP search tool response DTO",
+      "content": "package com.unifile.mcp.dto;\n\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.util.List;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\npublic class SearchToolResponse {\n    private String query;\n    private String mode;\n    private List<SearchToolItem> results;\n\n    @Data\n    @NoArgsConstructor\n    @AllArgsConstructor\n    public static class SearchToolItem {\n        private Long fileId;\n        private String name;\n        private String provider;\n        private String mimeType;\n        private Double score;\n        private String sourcePath;\n    }\n}\n"
+    },
+    {
+      "path": "mcp-server/src/main/java/com/unifile/mcp/dto/ListFilesToolResponse.java",
+      "type": "code",
+      "description": "MCP list files tool response DTO",
+      "content": "package com.unifile.mcp.dto;\n\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.util.List;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\npublic class ListFilesToolResponse {\n    private List<FileMetadataDto> items;\n    private int page;\n    private int size;\n    private Long totalElements;\n}\n"
+    },
+    {
+      "path": "mcp-server/src/main/java/com/unifile/mcp/dto/FileMetadataDto.java",
+      "type": "code",
+      "description": "MCP file metadata DTO",
+      "content": "package com.unifile.mcp.dto;\n\nimport lombok.AllArgsConstructor;\nimport lombok.Data;\nimport lombok.NoArgsConstructor;\n\nimport java.time.Instant;\n\n@Data\n@NoArgsConstructor\n@AllArgsConstructor\npublic class FileMetadataDto {\n    private Long id;\n    private Long connectionId;\n    private String sourceFileId;\n    private String name;\n    private String mimeType;\n    private Long sizeBytes;\n    private String pathOrUrl;\n    private Instant modifiedAt;\n}\n"
+    },
+    {
+      "path": "ml-worker/requirements.txt",
+      "type": "build",
+      "description": "Python dependencies for FastAPI and sentence-transformers",
+      "content": "fastapi==0.115.5\nuvicorn[standard]==0.32.0\nsentence-transformers==3.3.1\ntorch==2.5.1\npillow==11.0.0\npydantic==2.9.2\npydantic-settings==2.6.1\npython-multipart==0.0.17\n"
+    },
+    {
+      "path": "ml-worker/Dockerfile",
+      "type": "docker",
+      "description": "Dockerfile for ML Worker with pre-cached CLIP model",
+      "content": "FROM python:3.11-slim\n\nWORKDIR /app\n\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    curl \\\n    && rm -rf /var/lib/apt/lists/*\n\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\n\n# Pre-download the model during docker build for quick container startup\nRUN python -c \"from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/clip-ViT-B-32-multilingual-v1')\"\n\nCOPY app/ ./app/\n\nEXPOSE 8000\n\nCMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]\n"
+    },
+    {
+      "path": "ml-worker/app/main.py",
+      "type": "code",
+      "description": "FastAPI entry point with health and embedding endpoints",
+      "content": "import logging\nfrom contextlib import asynccontextmanager\nfrom fastapi import FastAPI, HTTPException, UploadFile, File\nfrom app.core.config import settings\nfrom app.schemas.embeddings import TextEmbeddingRequest, EmbeddingResponse, HealthResponse\nfrom app.services.clip_service import clip_service\n\nlogging.basicConfig(level=logging.INFO, format=\"%(asctime)s [%(levelname)s] %(name)s: %(message)s\")\nlogger = logging.getLogger(\"ml-worker\")\n\n@asynccontextmanager\nasync def lifespan(app: FastAPI):\n    logger.info(\"Initializing ML Worker...\")\n    logger.info(\"Loading model: %s on device: %s\", settings.MODEL_NAME, settings.DEVICE)\n    clip_service.load_model(settings.MODEL_NAME, settings.DEVICE)\n    logger.info(\"CLIP model ready for inference.\")\n    yield\n    logger.info(\"Shutting down ML Worker.\")\n\napp = FastAPI(\n    title=\"UniFile AI - ML Worker\",\n    version=\"1.1\",\n    description=\"Stateless inference worker providing CLIP multilingual text and image embeddings\",\n    lifespan=lifespan\n)\n\n@app.get(\"/health\", response_model=HealthResponse)\nasync def health():\n    return HealthResponse(\n        status=\"UP\",\n        model_version=settings.MODEL_NAME,\n        dimension=clip_service.get_dimension(),\n        device=settings.DEVICE\n    )\n\n@app.post(\"/internal/v1/embeddings/text\", response_model=EmbeddingResponse)\nasync def compute_text_embedding(request: TextEmbeddingRequest):\n    if not request.text or not request.text.strip():\n        raise HTTPException(status_code=422, detail=\"Text query cannot be empty\")\n    try:\n        embedding = clip_service.encode_text(request.text.strip())\n        return EmbeddingResponse(\n            embedding=embedding,\n            model_version=settings.MODEL_NAME,\n            dimension=len(embedding)\n        )\n    except Exception as e:\n        logger.error(\"Text embedding failure: %s\", str(e), exc_info=True)\n        raise HTTPException(status_code=500, detail=\"Inference failure\")\n\n@app.post(\"/internal/v1/embeddings/image\", response_model=EmbeddingResponse)\nasync def compute_image_embedding(file: UploadFile = File(...)):\n    if not file.content_type.startswith(\"image/\"):\n        raise HTTPException(status_code=400, detail=\"Invalid image content type\")\n    try:\n        image_bytes = await file.read()\n        embedding = clip_service.encode_image(image_bytes)\n        return EmbeddingResponse(\n            embedding=embedding,\n            model_version=settings.MODEL_NAME,\n            dimension=len(embedding)\n        )\n    except Exception as e:\n        logger.error(\"Image embedding failure: %s\", str(e), exc_info=True)\n        raise HTTPException(status_code=500, detail=\"Image inference failure\")\n"
+    },
+    {
+      "path": "ml-worker/app/core/config.py",
+      "type": "code",
+      "description": "ML worker environment settings",
+      "content": "from pydantic_settings import BaseSettings\n\nclass Settings(BaseSettings):\n    PORT: int = 8000\n    MODEL_NAME: str = \"sentence-transformers/clip-ViT-B-32-multilingual-v1\"\n    DEVICE: str = \"cpu\"\n\n    class Config:\n        env_file = \".env\"\n        extra = \"ignore\"\n\nsettings = Settings()\n"
+    },
+    {
+      "path": "ml-worker/app/schemas/embeddings.py",
+      "type": "code",
+      "description": "Pydantic models for embeddings",
+      "content": "from typing import List\nfrom pydantic import BaseModel\n\nclass HealthResponse(BaseModel):\n    status: str\n    model_version: str\n    dimension: int\n    device: str\n\nclass TextEmbeddingRequest(BaseModel):\n    text: str\n\nclass EmbeddingResponse(BaseModel):\n    embedding: List[float]\n    model_version: str\n    dimension: int\n"
+    },
+    {
+      "path": "ml-worker/app/services/clip_service.py",
+      "type": "code",
+      "description": "CLIP ViT-B/32 multilingual model wrapper",
+      "content": "import io\nimport logging\nfrom typing import List\nfrom PIL import Image\nfrom sentence_transformers import SentenceTransformer\n\nlogger = logging.getLogger(\"ml-worker.clip\")\n\nclass ClipService:\n    def __init__(self):\n        self.model = None\n        self.dimension = 512\n\n    def load_model(self, model_name: str, device: str):\n        logger.info(\"Loading SentenceTransformer model %s ...\", model_name)\n        self.model = SentenceTransformer(model_name, device=device)\n        self.dimension = self.model.get_sentence_embedding_dimension()\n        logger.info(\"Model loaded successfully. Output vector dimension: %d\", self.dimension)\n\n    def get_dimension(self) -> int:\n        return self.dimension\n\n    def encode_text(self, text: str) -> List[float]:\n        if not self.model:\n            raise RuntimeError(\"Model is not loaded\")\n        vector = self.model.encode(text, normalize_embeddings=True)\n        return vector.tolist()\n\n    def encode_image(self, image_bytes: bytes) -> List[float]:\n        if not self.model:\n            raise RuntimeError(\"Model is not loaded\")\n        image = Image.open(io.BytesIO(image_bytes)).convert(\"RGB\")\n        vector = self.model.encode(image, normalize_embeddings=True)\n        return vector.tolist()\n\nclip_service = ClipService()\n"
+    },
+    {
+      "path": "core-backend/Dockerfile",
+      "type": "docker",
+      "description": "Multi-stage Dockerfile for Core Backend",
+      "content": "FROM maven:3.9.9-eclipse-temurin-21 AS builder\nWORKDIR /workspace\nCOPY pom.xml .\nCOPY core-backend/pom.xml core-backend/\nCOPY mcp-server/pom.xml mcp-server/\nRUN mvn -B -pl core-backend dependency:go-offline\n\nCOPY core-backend/src core-backend/src\nRUN mvn -B -pl core-backend package -DskipTests\n\nFROM eclipse-temurin:21-jre-jammy\nWORKDIR /app\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\nCOPY --from=builder /workspace/core-backend/target/core-backend-*.jar app.jar\nEXPOSE 8080\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]\n"
+    },
+    {
+      "path": "mcp-server/Dockerfile",
+      "type": "docker",
+      "description": "Multi-stage Dockerfile for MCP Server",
+      "content": "FROM maven:3.9.9-eclipse-temurin-21 AS builder\nWORKDIR /workspace\nCOPY pom.xml .\nCOPY core-backend/pom.xml core-backend/\nCOPY mcp-server/pom.xml mcp-server/\nRUN mvn -B -pl mcp-server dependency:go-offline\n\nCOPY mcp-server/src mcp-server/src\nRUN mvn -B -pl mcp-server package -DskipTests\n\nFROM eclipse-temurin:21-jre-jammy\nWORKDIR /app\nRUN apt-get update && apt-get install -y --no-install-recommends curl && rm -rf /var/lib/apt/lists/*\nCOPY --from=builder /workspace/mcp-server/target/mcp-server-*.jar app.jar\nEXPOSE 8090\nENTRYPOINT [\"java\", \"-jar\", \"app.jar\"]\n"
+    }
+  ],
+  "maven_multi_module_spec": {
+    "root_pom": {
+      "file_path": "pom.xml",
+      "groupId": "com.unifile",
+      "artifactId": "unifile-parent",
+      "version": "1.0.0-SNAPSHOT",
+      "packaging": "pom",
+      "modules": [
+        "core-backend",
+        "mcp-server"
+      ],
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n    <modelVersion>4.0.0</modelVersion>\n    <groupId>com.unifile</groupId>\n    <artifactId>unifile-parent</artifactId>\n    <version>1.0.0-SNAPSHOT</version>\n    <packaging>pom</packaging>\n\n    <name>unifile-parent</name>\n    <description>Unified File Management &amp; Intelligent Search Platform with AI and MCP</description>\n\n    <properties>\n        <java.version>21</java.version>\n        <maven.compiler.source>21</maven.compiler.source>\n        <maven.compiler.target>21</maven.compiler.target>\n        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>\n        <spring-boot.version>3.3.5</spring-boot.version>\n        <spring-ai.version>1.0.0-M4</spring-ai.version>\n        <springdoc.version>2.6.0</springdoc.version>\n        <pgvector.version>0.1.6</pgvector.version>\n        <pdfbox.version>3.0.3</pdfbox.version>\n        <flyway.version>10.15.2</flyway.version>\n        <lombok.version>1.18.34</lombok.version>\n        <mapstruct.version>1.6.2</mapstruct.version>\n    </properties>\n\n    <modules>\n        <module>core-backend</module>\n        <module>mcp-server</module>\n    </modules>\n\n    <dependencyManagement>\n        <dependencies>\n            <!-- Spring Boot Dependencies -->\n            <dependency>\n                <groupId>org.springframework.boot</groupId>\n                <artifactId>spring-boot-dependencies</artifactId>\n                <version>${spring-boot.version}</version>\n                <type>pom</type>\n                <scope>import</scope>\n            </dependency>\n            <!-- Spring AI BOM -->\n            <dependency>\n                <groupId>org.springframework.ai</groupId>\n                <artifactId>spring-ai-bom</artifactId>\n                <version>${spring-ai.version}</version>\n                <type>pom</type>\n                <scope>import</scope>\n            </dependency>\n            <!-- SpringDoc OpenAPI -->\n            <dependency>\n                <groupId>org.springdoc</groupId>\n                <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>\n                <version>${springdoc.version}</version>\n            </dependency>\n            <!-- pgvector Java Driver support -->\n            <dependency>\n                <groupId>com.pgvector</groupId>\n                <artifactId>pgvector</artifactId>\n                <version>${pgvector.version}</version>\n            </dependency>\n            <!-- Apache PDFBox -->\n            <dependency>\n                <groupId>org.apache.pdfbox</groupId>\n                <artifactId>pdfbox</artifactId>\n                <version>${pdfbox.version}</version>\n            </dependency>\n        </dependencies>\n    </dependencyManagement>\n\n    <build>\n        <pluginManagement>\n            <plugins>\n                <plugin>\n                    <groupId>org.springframework.boot</groupId>\n                    <artifactId>spring-boot-maven-plugin</artifactId>\n                    <version>${spring-boot.version}</version>\n                </plugin>\n                <plugin>\n                    <groupId>org.apache.maven.plugins</groupId>\n                    <artifactId>maven-compiler-plugin</artifactId>\n                    <version>3.13.0</version>\n                    <configuration>\n                        <source>21</source>\n                        <target>21</target>\n                        <annotationProcessorPaths>\n                            <path>\n                                <groupId>org.projectlombok</groupId>\n                                <artifactId>lombok</artifactId>\n                                <version>${lombok.version}</version>\n                            </path>\n                            <path>\n                                <groupId>org.mapstruct</groupId>\n                                <artifactId>mapstruct-processor</artifactId>\n                                <version>${mapstruct.version}</version>\n                            </path>\n                        </annotationProcessorPaths>\n                    </configuration>\n                </plugin>\n            </plugins>\n        </pluginManagement>\n    </build>\n    <repositories>\n        <repository>\n            <id>spring-milestones</id>\n            <name>Spring Milestones</name>\n            <url>https://repo.spring.io/milestone</url>\n            <snapshots>\n                <enabled>false</enabled>\n            </snapshots>\n        </repository>\n    </repositories>\n</project>\n"
+    },
+    "core_pom": {
+      "file_path": "core-backend/pom.xml",
+      "artifactId": "core-backend",
+      "parent": "unifile-parent",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n    <modelVersion>4.0.0</modelVersion>\n    <parent>\n        <groupId>com.unifile</groupId>\n        <artifactId>unifile-parent</artifactId>\n        <version>1.0.0-SNAPSHOT</version>\n        <relativePath>../pom.xml</relativePath>\n    </parent>\n\n    <artifactId>core-backend</artifactId>\n    <name>core-backend</name>\n    <description>UniFile AI - Spring Boot Core Management &amp; Search Service</description>\n\n    <dependencies>\n        <!-- Spring Boot Starters -->\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-web</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-data-jpa</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-validation</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-actuator</artifactId>\n        </dependency>\n\n        <!-- Database: PostgreSQL, Flyway, pgvector -->\n        <dependency>\n            <groupId>org.postgresql</groupId>\n            <artifactId>postgresql</artifactId>\n            <scope>runtime</scope>\n        </dependency>\n        <dependency>\n            <groupId>org.flywaydb</groupId>\n            <artifactId>flyway-core</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.flywaydb</groupId>\n            <artifactId>flyway-database-postgresql</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>com.pgvector</groupId>\n            <artifactId>pgvector</artifactId>\n        </dependency>\n\n        <!-- API Documentation -->\n        <dependency>\n            <groupId>org.springdoc</groupId>\n            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>\n        </dependency>\n\n        <!-- Content Extraction -->\n        <dependency>\n            <groupId>org.apache.pdfbox</groupId>\n            <artifactId>pdfbox</artifactId>\n        </dependency>\n\n        <!-- Utilities -->\n        <dependency>\n            <groupId>org.projectlombok</groupId>\n            <artifactId>lombok</artifactId>\n            <optional>true</optional>\n        </dependency>\n\n        <!-- Testing -->\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-test</artifactId>\n            <scope>test</scope>\n        </dependency>\n    </dependencies>\n\n    <build>\n        <plugins>\n            <plugin>\n                <groupId>org.springframework.boot</groupId>\n                <artifactId>spring-boot-maven-plugin</artifactId>\n            </plugin>\n        </plugins>\n    </build>\n</project>\n"
+    },
+    "mcp_pom": {
+      "file_path": "mcp-server/pom.xml",
+      "artifactId": "mcp-server",
+      "parent": "unifile-parent",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\"\n         xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n         xsi:schemaLocation=\"http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd\">\n    <modelVersion>4.0.0</modelVersion>\n    <parent>\n        <groupId>com.unifile</groupId>\n        <artifactId>unifile-parent</artifactId>\n        <version>1.0.0-SNAPSHOT</version>\n        <relativePath>../pom.xml</relativePath>\n    </parent>\n\n    <artifactId>mcp-server</artifactId>\n    <name>mcp-server</name>\n    <description>UniFile AI - Standalone Java Spring AI Model Context Protocol (MCP) Server</description>\n\n    <dependencies>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-web</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-actuator</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.ai</groupId>\n            <artifactId>spring-ai-mcp-server-webmvc-spring-boot-starter</artifactId>\n        </dependency>\n        <dependency>\n            <groupId>org.projectlombok</groupId>\n            <artifactId>lombok</artifactId>\n            <optional>true</optional>\n        </dependency>\n        <dependency>\n            <groupId>org.springframework.boot</groupId>\n            <artifactId>spring-boot-starter-test</artifactId>\n            <scope>test</scope>\n        </dependency>\n    </dependencies>\n\n    <build>\n        <plugins>\n            <plugin>\n                <groupId>org.springframework.boot</groupId>\n                <artifactId>spring-boot-maven-plugin</artifactId>\n            </plugin>\n        </plugins>\n    </build>\n</project>\n"
+    }
+  },
+  "spring_boot_core_spec": {
+    "service_name": "core-backend",
+    "port": 8080,
+    "java_version": 21,
+    "package_base": "com.unifile.core",
+    "application_class": "com.unifile.core.CoreApplication",
+    "api_endpoints": [
+      {
+        "method": "GET",
+        "path": "/api/v1/health",
+        "description": "Core service health check"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/providers",
+        "description": "List connected storage providers and capabilities"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/providers/local",
+        "description": "Register local directory in allowlist"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/providers/google/oauth/start",
+        "description": "Initiate Google OAuth2 flow"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/providers/google/oauth/callback",
+        "description": "Google OAuth2 callback redirect"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/providers/{id}",
+        "description": "Disconnect provider connection (BIGINT id)"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/files",
+        "description": "List files by connection_id and parent_id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/files/{file_id}",
+        "description": "Get file metadata by BIGINT file_id"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/files/{file_id}/content",
+        "description": "Download / stream raw file content"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/files",
+        "description": "Upload file (multipart/form-data)"
+      },
+      {
+        "method": "PATCH",
+        "path": "/api/v1/files/{file_id}",
+        "description": "Rename file by BIGINT file_id"
+      },
+      {
+        "method": "DELETE",
+        "path": "/api/v1/files/{file_id}",
+        "description": "Delete file with confirmation token"
+      },
+      {
+        "method": "POST",
+        "path": "/api/v1/connections/{id}/index-jobs",
+        "description": "Start asynchronous indexing scan job"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/index-jobs/{job_id}",
+        "description": "Get sync job status and counts"
+      },
+      {
+        "method": "GET",
+        "path": "/api/v1/search",
+        "description": "Unified keyword and semantic text-to-image search"
+      }
+    ]
+  },
+  "mcp_server_spec": {
+    "service_name": "mcp-server",
+    "port": 8090,
+    "java_version": 21,
+    "framework": "Spring AI MCP Server (WebMVC SSE / HTTP transport)",
+    "package_base": "com.unifile.mcp",
+    "declared_tools": [
+      {
+        "name": "search_files",
+        "type": "Read",
+        "inputs": [
+          "query",
+          "mode",
+          "providerIds",
+          "fileTypes",
+          "limit"
+        ],
+        "output": "SearchToolResponse (results with file_id, name, provider, score, path)"
+      },
+      {
+        "name": "list_files",
+        "type": "Read",
+        "inputs": [
+          "connectionId",
+          "folderId"
+        ],
+        "output": "ListFilesToolResponse (items list)"
+      },
+      {
+        "name": "get_file_metadata",
+        "type": "Read",
+        "inputs": [
+          "fileId"
+        ],
+        "output": "FileMetadataDto (detailed metadata and capabilities)"
+      },
+      {
+        "name": "read_file",
+        "type": "Read",
+        "inputs": [
+          "fileId",
+          "maxChars"
+        ],
+        "output": "Extracted text content with max length restriction"
+      },
+      {
+        "name": "download_file",
+        "type": "Read",
+        "inputs": [
+          "fileId"
+        ],
+        "output": "Controlled download link or resource descriptor"
+      },
+      {
+        "name": "delete_file",
+        "type": "Destructive",
+        "inputs": [
+          "fileId",
+          "confirmationToken"
+        ],
+        "output": "Operation status (requires verification token)"
+      }
+    ]
+  },
+  "ml_worker_spec": {
+    "service_name": "ml-worker",
+    "port": 8000,
+    "python_version": "3.11+",
+    "framework": "FastAPI + Uvicorn + PyTorch",
+    "model_name": "sentence-transformers/clip-ViT-B-32-multilingual-v1",
+    "vector_dimension": 512,
+    "endpoints": [
+      {
+        "method": "GET",
+        "path": "/health",
+        "description": "Worker readiness & model metadata check"
+      },
+      {
+        "method": "POST",
+        "path": "/internal/v1/embeddings/text",
+        "description": "Generate 512-dim normalized vector for search query"
+      },
+      {
+        "method": "POST",
+        "path": "/internal/v1/embeddings/image",
+        "description": "Generate 512-dim normalized vector for JPG/PNG image"
+      }
+    ]
+  },
+  "database_ddl_spec": {
+    "file_path": "core-backend/src/main/resources/db/migration/V1__init.sql",
+    "engine": "PostgreSQL 16 + pgvector",
+    "vector_dimension": 512,
+    "content": "-- =============================================================================\n-- UniFile AI - Database Schema Definition (V1__init.sql)\n-- Architecture Constraint: All internal PK/FKs use BIGINT / Java Long.\n-- Provider source IDs are external Strings (VARCHAR / TEXT).\n-- Vector dimension: 512 (sentence-transformers/clip-ViT-B-32-multilingual-v1)\n-- =============================================================================\n\n-- Enable required extensions\nCREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";\nCREATE EXTENSION IF NOT EXISTS vector;\nCREATE EXTENSION IF NOT EXISTS pg_trgm;\n\n-- 1. USERS TABLE\nCREATE TABLE users (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    email VARCHAR(255) NOT NULL UNIQUE,\n    full_name VARCHAR(255),\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 2. PROVIDER CONNECTION TABLE\nCREATE TABLE provider_connection (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n    provider_type VARCHAR(50) NOT NULL, -- 'LOCAL', 'GOOGLE_DRIVE', 'ONEDRIVE'\n    status VARCHAR(50) NOT NULL DEFAULT 'CONNECTED', -- 'CONNECTED', 'DISCONNECTED', 'ERROR'\n    credentials_ref TEXT, -- Encrypted vault/file reference or safe token reference\n    capabilities JSONB NOT NULL DEFAULT '{}'::jsonb, -- e.g. {\"can_read\": true, \"can_write\": true, \"can_delete\": false}\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 3. FILE RECORD TABLE\nCREATE TABLE file_record (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    connection_id BIGINT NOT NULL REFERENCES provider_connection(id) ON DELETE CASCADE,\n    source_file_id VARCHAR(512) NOT NULL, -- Provider native string ID (e.g., Google Drive ID)\n    source_parent_id VARCHAR(512),        -- Parent directory string ID in provider\n    name VARCHAR(512) NOT NULL,\n    mime_type VARCHAR(255),\n    size_bytes BIGINT,\n    path_or_url TEXT,                     -- Canonical local path or cloud web link\n    modified_at TIMESTAMPTZ,              -- Provider last modified time\n    content_fingerprint VARCHAR(128),     -- Hash/MD5/ETag for delta change detection\n    deleted BOOLEAN NOT NULL DEFAULT FALSE,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    CONSTRAINT uq_file_source UNIQUE (connection_id, source_file_id)\n);\n\n-- 4. CONTENT INDEX TABLE\nCREATE TABLE content_index (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    file_id BIGINT NOT NULL REFERENCES file_record(id) ON DELETE CASCADE,\n    index_kind VARCHAR(50) NOT NULL,      -- 'METADATA', 'TEXT', 'IMAGE_EMBEDDING'\n    extracted_text TEXT,                  -- Extracted plaintext from TXT/PDF\n    embedding vector(512),                -- Multilingual CLIP ViT-B/32 (512 dimensions)\n    model_version VARCHAR(100),           -- e.g., 'clip-ViT-B-32-multilingual-v1'\n    indexed_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 5. SYNC JOB TABLE\nCREATE TABLE sync_job (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    connection_id BIGINT NOT NULL REFERENCES provider_connection(id) ON DELETE CASCADE,\n    status VARCHAR(50) NOT NULL DEFAULT 'QUEUED', -- 'QUEUED', 'RUNNING', 'COMPLETED', 'FAILED'\n    scanned_count INT NOT NULL DEFAULT 0,\n    failed_count INT NOT NULL DEFAULT 0,\n    started_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    finished_at TIMESTAMPTZ\n);\n\n-- 6. INDEX ERROR TABLE\nCREATE TABLE index_error (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    sync_job_id BIGINT NOT NULL REFERENCES sync_job(id) ON DELETE CASCADE,\n    source_file_id VARCHAR(512),\n    error_code VARCHAR(100) NOT NULL,\n    error_message TEXT,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- 7. AUDIT LOG TABLE\nCREATE TABLE audit_log (\n    id BIGINT GENERATED BY DEFAULT AS IDENTITY PRIMARY KEY,\n    user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,\n    action VARCHAR(100) NOT NULL,         -- 'FILE_READ', 'FILE_DOWNLOAD', 'FILE_DELETE', etc.\n    file_id BIGINT,                       -- Soft reference to file_record(id)\n    details JSONB DEFAULT '{}'::jsonb,\n    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP\n);\n\n-- INDEXES FOR PERFORMANCE & RELIABILITY\nCREATE INDEX idx_provider_connection_user ON provider_connection(user_id);\nCREATE INDEX idx_file_record_connection ON file_record(connection_id);\nCREATE INDEX idx_file_record_deleted ON file_record(deleted);\nCREATE INDEX idx_file_record_name_trgm ON file_record USING gin (name gin_trgm_ops);\n\nCREATE INDEX idx_content_index_file ON content_index(file_id);\nCREATE INDEX idx_content_index_kind ON content_index(index_kind);\nCREATE INDEX idx_content_index_model ON content_index(model_version);\n\n-- HNSW Vector index for Cosine Distance similarity queries (<=> operator)\nCREATE INDEX idx_content_index_embedding_hnsw \nON content_index \nUSING hnsw (embedding vector_cosine_ops)\nWHERE embedding IS NOT NULL;\n\n-- Full-text search index for extracted document text\nCREATE INDEX idx_content_index_text_gin \nON content_index \nUSING gin (to_tsvector('simple', coalesce(extracted_text, '')))\nWHERE extracted_text IS NOT NULL;\n\nCREATE INDEX idx_sync_job_connection ON sync_job(connection_id);\nCREATE INDEX idx_index_error_sync_job ON index_error(sync_job_id);\nCREATE INDEX idx_audit_log_user ON audit_log(user_id);\nCREATE INDEX idx_audit_log_file ON audit_log(file_id);\n\n-- SEED INITIAL DEMO USER\nINSERT INTO users (id, email, full_name) \nVALUES (1, 'demo.user@unifile.local', 'UniFile Demo User')\nON CONFLICT (id) DO NOTHING;\n",
+    "tables": [
+      {
+        "name": "users",
+        "primary_key": "id (BIGINT IDENTITY)",
+        "columns": [
+          "id",
+          "email",
+          "full_name",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      {
+        "name": "provider_connection",
+        "primary_key": "id (BIGINT IDENTITY)",
+        "foreign_keys": [
+          "user_id -> users(id)"
+        ],
+        "columns": [
+          "id",
+          "user_id",
+          "provider_type",
+          "status",
+          "credentials_ref",
+          "capabilities",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      {
+        "name": "file_record",
+        "primary_key": "id (BIGINT IDENTITY)",
+        "foreign_keys": [
+          "connection_id -> provider_connection(id)"
+        ],
+        "unique_constraints": [
+          "(connection_id, source_file_id)"
+        ],
+        "columns": [
+          "id",
+          "connection_id",
+          "source_file_id",
+          "source_parent_id",
+          "name",
+          "mime_type",
+          "size_bytes",
+          "path_or_url",
+          "modified_at",
+          "content_fingerprint",
+          "deleted",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      {
+        "name": "content_index",
+        "primary_key": "id (BIGINT IDENTITY)",
+        "foreign_keys": [
+          "file_id -> file_record(id)"
+        ],
+        "columns": [
+          "id",
+          "file_id",
+          "index_kind",
+          "extracted_text",
+          "embedding (vector(512))",
+          "model_version",
+          "indexed_at"
+        ]
+      },
+      {
+        "name": "sync_job",
+        "primary_key": "id (BIGINT IDENTITY)",
+        "foreign_keys": [
+          "connection_id -> provider_connection(id)"
+        ],
+        "columns": [
+          "id",
+          "connection_id",
+          "status",
+          "scanned_count",
+          "failed_count",
+          "started_at",
+          "finished_at"
+        ]
+      },
+      {
+        "name": "index_error",
+        "primary_key": "id (BIGINT IDENTITY)",
+        "foreign_keys": [
+          "sync_job_id -> sync_job(id)"
+        ],
+        "columns": [
+          "id",
+          "sync_job_id",
+          "source_file_id",
+          "error_code",
+          "error_message",
+          "created_at"
+        ]
+      },
+      {
+        "name": "audit_log",
+        "primary_key": "id (BIGINT IDENTITY)",
+        "foreign_keys": [
+          "user_id -> users(id)"
+        ],
+        "columns": [
+          "id",
+          "user_id",
+          "action",
+          "file_id",
+          "details",
+          "created_at"
+        ]
+      }
+    ],
+    "indexes": [
+      "idx_file_record_name_trgm (GIN trigram on name)",
+      "idx_content_index_embedding_hnsw (HNSW on embedding with vector_cosine_ops)",
+      "idx_content_index_text_gin (GIN full-text search on extracted_text)",
+      "B-tree indexes on foreign keys and filter columns (deleted, index_kind, status)"
+    ]
+  },
+  "docker_compose_spec": {
+    "file_path": "docker-compose.yml",
+    "content": "version: '3.8'\n\nservices:\n  # 1. PostgreSQL 16 with pgvector extension\n  postgres:\n    image: pgvector/pgvector:pg16\n    container_name: unifile-postgres\n    restart: unless-stopped\n    environment:\n      POSTGRES_DB: ${POSTGRES_DB:-unifile}\n      POSTGRES_USER: ${POSTGRES_USER:-unifile_user}\n      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unifile_password}\n    ports:\n      - \"${POSTGRES_PORT:-5432}:5432\"\n    volumes:\n      - pgdata:/var/lib/postgresql/data\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U ${POSTGRES_USER:-unifile_user} -d ${POSTGRES_DB:-unifile}\"]\n      interval: 5s\n      timeout: 5s\n      retries: 5\n    networks:\n      - unifile-net\n\n  # 2. Python FastAPI ML Worker (CLIP ViT-B/32 Multilingual Inference)\n  ml-worker:\n    build:\n      context: ./ml-worker\n      dockerfile: Dockerfile\n    container_name: unifile-ml-worker\n    restart: unless-stopped\n    environment:\n      PORT: 8000\n      MODEL_NAME: ${ML_MODEL_NAME:-sentence-transformers/clip-ViT-B-32-multilingual-v1}\n      DEVICE: ${ML_DEVICE:-cpu}\n    ports:\n      - \"${ML_WORKER_PORT:-8000}:8000\"\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -f http://localhost:8000/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      retries: 5\n      start_period: 30s\n    networks:\n      - unifile-net\n\n  # 3. Spring Boot Core Backend Service (Java 21)\n  core-backend:\n    build:\n      context: .\n      dockerfile: core-backend/Dockerfile\n    container_name: unifile-core-backend\n    restart: unless-stopped\n    environment:\n      SPRING_PROFILES_ACTIVE: docker\n      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-unifile}\n      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-unifile_user}\n      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-unifile_password}\n      ML_WORKER_URL: http://ml-worker:8000\n      UNIFILE_LOCAL_STORAGE_ALLOWLIST: /data/allowlisted_folders\n    ports:\n      - \"${CORE_PORT:-8080}:8080\"\n    volumes:\n      - ./data/allowlisted_folders:/data/allowlisted_folders:ro\n    depends_on:\n      postgres:\n        condition: service_healthy\n      ml-worker:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -f http://localhost:8080/actuator/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      retries: 5\n      start_period: 20s\n    networks:\n      - unifile-net\n\n  # 4. Java Standalone MCP Server (Spring AI MCP)\n  mcp-server:\n    build:\n      context: .\n      dockerfile: mcp-server/Dockerfile\n    container_name: unifile-mcp-server\n    restart: unless-stopped\n    environment:\n      SPRING_PROFILES_ACTIVE: docker\n      CORE_BACKEND_URL: http://core-backend:8080\n      SERVER_PORT: 8090\n    ports:\n      - \"${MCP_PORT:-8090}:8090\"\n    depends_on:\n      core-backend:\n        condition: service_healthy\n    healthcheck:\n      test: [\"CMD-SHELL\", \"curl -f http://localhost:8090/actuator/health || exit 1\"]\n      interval: 10s\n      timeout: 5s\n      retries: 3\n      start_period: 15s\n    networks:\n      - unifile-net\n\n  # 5. Optional pgAdmin GUI (Profile: tools)\n  pgadmin:\n    image: dpage/pgadmin4:latest\n    container_name: unifile-pgadmin\n    restart: unless-stopped\n    profiles:\n      - tools\n    environment:\n      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@unifile.local}\n      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}\n    ports:\n      - \"${PGADMIN_PORT:-5050}:80\"\n    depends_on:\n      - postgres\n    networks:\n      - unifile-net\n\nnetworks:\n  unifile-net:\n    driver: bridge\n\nvolumes:\n  pgdata:\n    driver: local\n",
+    "containers": [
+      {
+        "service": "postgres",
+        "image": "pgvector/pgvector:pg16",
+        "port": 5432,
+        "purpose": "Metadata & Vector DB"
+      },
+      {
+        "service": "ml-worker",
+        "image": "unifile-ml-worker",
+        "port": 8000,
+        "purpose": "FastAPI CLIP Multilingual inference"
+      },
+      {
+        "service": "core-backend",
+        "image": "unifile-core-backend",
+        "port": 8080,
+        "purpose": "Spring Boot Core REST & Business logic"
+      },
+      {
+        "service": "mcp-server",
+        "image": "unifile-mcp-server",
+        "port": 8090,
+        "purpose": "Spring AI MCP Tool Gateway"
+      },
+      {
+        "service": "pgadmin",
+        "image": "dpage/pgadmin4",
+        "port": 5050,
+        "purpose": "Database Administration UI (optional profile)"
+      }
+    ]
+  },
+  "env_example_spec": {
+    "file_path": ".env.example",
+    "content": "# =============================================================================\n# UniFile AI - Environment Configuration (.env.example)\n# Copy this file to .env and adjust variables to your environment.\n# =============================================================================\n\n# --- Database (PostgreSQL + pgvector) ---\nPOSTGRES_HOST=localhost\nPOSTGRES_PORT=5432\nPOSTGRES_DB=unifile\nPOSTGRES_USER=unifile_user\nPOSTGRES_PASSWORD=unifile_secure_password\n\n# --- Core Backend (Spring Boot, Java 21) ---\nCORE_PORT=8080\nSPRING_PROFILES_ACTIVE=dev\nUNIFILE_LOCAL_STORAGE_ALLOWLIST=D:/DACN/allowed_folders\nML_WORKER_URL=http://localhost:8000\n\n# --- MCP Server (Java Spring AI MCP) ---\nMCP_PORT=8090\nCORE_BACKEND_URL=http://localhost:8080\n\n# --- ML Worker (FastAPI Python) ---\nML_WORKER_PORT=8000\nML_MODEL_NAME=sentence-transformers/clip-ViT-B-32-multilingual-v1\nML_DEVICE=cpu\n\n# --- Google OAuth2 Credentials (Prepared for W2) ---\nGOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com\nGOOGLE_CLIENT_SECRET=your-google-oauth-client-secret\nGOOGLE_REDIRECT_URI=http://localhost:8080/api/v1/providers/google/oauth/callback\n\n# --- Optional pgAdmin ---\nPGADMIN_PORT=5050\nPGADMIN_EMAIL=admin@unifile.local\nPGADMIN_PASSWORD=admin\n"
+  },
+  "w1_execution_timeline": [
+    {
+      "day": "Day 1",
+      "focus": "Environment & Maven Multi-Module Skeleton",
+      "tasks": [
+        "Create directory tree according to architecture blueprint",
+        "Set up root pom.xml, core-backend/pom.xml, and mcp-server/pom.xml",
+        "Verify Java 21 compilation with mvn clean compile"
+      ]
+    },
+    {
+      "day": "Day 2",
+      "focus": "Database Infrastructure & Flyway Migration",
+      "tasks": [
+        "Configure Docker Compose for postgres (pgvector) and pgadmin",
+        "Implement V1__init.sql DDL script with all 7 tables and vector(512)",
+        "Validate Flyway migration execution upon Spring Boot Core startup"
+      ]
+    },
+    {
+      "day": "Day 3",
+      "focus": "Spring Boot Core Skeleton & OpenAPI Contracts",
+      "tasks": [
+        "Implement CoreApplication, application.yml, and OpenApiConfig",
+        "Create HealthController (/api/v1/health)",
+        "Create stub controllers (ProviderController, FileController, IndexJobController, SearchController) with OpenAPI annotations",
+        "Verify Swagger UI accessibility on http://localhost:8080/swagger-ui.html"
+      ]
+    },
+    {
+      "day": "Day 4",
+      "focus": "Python FastAPI ML Worker Skeleton",
+      "tasks": [
+        "Setup virtual environment, requirements.txt, and Dockerfile",
+        "Implement FastAPI app with /health and CLIP ViT-B/32 multilingual model loading",
+        "Implement /internal/v1/embeddings/text and /internal/v1/embeddings/image endpoints",
+        "Verify health endpoint on http://localhost:8000/health"
+      ]
+    },
+    {
+      "day": "Day 5",
+      "focus": "Spring AI MCP Server Skeleton",
+      "tasks": [
+        "Implement McpServerApplication and application.yml (port 8090)",
+        "Configure RestClient to communicate with Core Backend on port 8080",
+        "Implement tool stubs with @Tool annotations (search_files, list_files, get_file_metadata, read_file, download_file, delete_file)",
+        "Verify MCP Server health on http://localhost:8090/actuator/health"
+      ]
+    },
+    {
+      "day": "Day 6",
+      "focus": "Integration, Docker Compose & W1 Verification",
+      "tasks": [
+        "Create .env.example with all configuration variables",
+        "Build and start all 5 containers via docker-compose up --build",
+        "Execute smoke tests on health endpoints across all 3 services",
+        "Verify DB schema and pgvector extension via psql/pgadmin",
+        "Review deliverables against W1 Definition of Done (DoD)"
+      ]
+    }
+  ],
+  "w1_definition_of_done": [
+    "Root POM and submodules (core-backend, mcp-server) compile cleanly under Java 21",
+    "Spring Boot Core runs on port 8080 and responds 200 OK on /api/v1/health and /actuator/health",
+    "Swagger UI displays complete OpenAPI spec on http://localhost:8080/swagger-ui.html with /api/v1/ prefix",
+    "Flyway successfully creates 7 tables in PostgreSQL 16 with pgvector extension and BIGINT PKs",
+    "Python ML Worker runs on port 8000, loads CLIP ViT-B/32 multilingual model, and responds 200 OK on /health",
+    "MCP Server starts on port 8090, exposes Spring AI MCP tools, and connects to Core REST API stub",
+    "docker-compose.yml starts all containers with healthy status",
+    ".env.example contains documented placeholders for all secrets and paths"
+  ]
+}

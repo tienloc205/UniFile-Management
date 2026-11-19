@@ -1,0 +1,87 @@
+spring:
+  application:
+    name: unifile-core-backend
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/unifiledb}
+    username: ${DB_USER:unifile}
+    password: ${DB_PASS:unifile_pass}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+        jdbc:
+          batch_size: 50
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+  security:
+    oauth2:
+      client:
+        registration:
+          google:
+            client-id: ${GOOGLE_CLIENT_ID:placeholder}
+            client-secret: ${GOOGLE_CLIENT_SECRET:placeholder}
+            scope: openid,profile,email,https://www.googleapis.com/auth/drive
+            redirect-uri: "{baseUrl}/api/v1/providers/google/oauth/callback"
+        provider:
+          google:
+            authorization-uri: https://accounts.google.com/o/oauth2/auth
+            token-uri: https://oauth2.googleapis.com/token
+            user-info-uri: https://www.googleapis.com/oauth2/v3/userinfo
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+
+ml:
+  worker:
+    base-url: ${ML_WORKER_URL:http://localhost:8000}
+    timeout-seconds: ${ML_TIMEOUT:30}
+    max-image-size-mb: 10
+
+storage:
+  local:
+    allowlist: ${LOCAL_STORAGE_ALLOWLIST:/data/local-storage}
+
+async:
+  executor:
+    core-pool-size: 2
+    max-pool-size: 5
+    queue-capacity: 100
+
+logging:
+  level:
+    com.unifile: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} [%X{requestId}] - %msg%n"
+
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    display-request-duration: true
+    tags-sorter: alpha
+    operations-sorter: method
+  show-actuator: false

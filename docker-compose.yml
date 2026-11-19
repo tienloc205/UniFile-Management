@@ -1,0 +1,150 @@
+version: '3.9'
+
+# UniFile AI — Docker Compose (Local development)
+# Services: postgres, core-backend, mcp-server, ml-worker, pgadmin (optional)
+#
+# Usage:
+#   docker compose up -d                    # Start all core services
+#   docker compose --profile tools up -d   # Include pgAdmin
+#
+# First run will download ML model (~350MB for clip-ViT-B-32) — wait for ml-worker healthcheck.
+
+services:
+
+  # =========================================================================
+  # PostgreSQL 16 with pgvector extension
+  # =========================================================================
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: unifile-postgres
+    environment:
+      POSTGRES_DB: unifiledb
+      POSTGRES_USER: ${DB_USER:-unifile}
+      POSTGRES_PASSWORD: ${DB_PASS:-unifile_pass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init-pgvector.sql:/docker-entrypoint-initdb.d/01-pgvector.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-unifile} -d unifiledb"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  # =========================================================================
+  # Python FastAPI ML Worker (CLIP embedding service)
+  # Note: Starts before core-backend because embedding model download takes time
+  # =========================================================================
+  ml-worker:
+    build:
+      context: ./ml-worker
+      dockerfile: Dockerfile
+    container_name: unifile-ml
+    ports:
+      - "8000:8000"
+    volumes:
+      - ml_model_cache:/root/.cache
+    environment:
+      ML_MODEL_NAME: ${ML_MODEL_NAME:-clip-ViT-B-32}
+      ML_MAX_IMAGE_SIZE_MB: 10
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 60s
+      retries: 10
+      start_period: 180s   # Model download can take 2-3 min on first run
+    restart: unless-stopped
+
+  # =========================================================================
+  # Spring Boot Core Backend
+  # =========================================================================
+  core-backend:
+    build:
+      context: ./core-backend
+      dockerfile: Dockerfile
+    container_name: unifile-core
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/unifiledb
+      DB_USER: ${DB_USER:-unifile}
+      DB_PASS: ${DB_PASS:-unifile_pass}
+      ML_WORKER_URL: http://ml-worker:8000
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-placeholder}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-placeholder}
+      LOCAL_STORAGE_ALLOWLIST: /data/local-storage
+      SERVER_PORT: 8080
+    volumes:
+      - local_storage:/data/local-storage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-worker:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 90s
+    restart: unless-stopped
+
+  # =========================================================================
+  # Java MCP Server
+  # =========================================================================
+  mcp-server:
+    build:
+      context: ./mcp-server
+      dockerfile: Dockerfile
+    container_name: unifile-mcp
+    ports:
+      - "8090:8090"
+    environment:
+      CORE_BACKEND_URL: http://core-backend:8080
+      MCP_SERVER_PORT: 8090
+    depends_on:
+      core-backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    restart: unless-stopped
+
+  # =========================================================================
+  # pgAdmin (optional, only with --profile tools)
+  # Access: http://localhost:5050
+  # Login: admin@unifile.local / admin (or values from .env)
+  # =========================================================================
+  pgadmin:
+    image: dpage/pgadmin4:8.12
+    container_name: unifile-pgadmin
+    profiles: ["tools"]
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@unifile.local}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "5050:80"
+    depends_on:
+      - postgres
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    restart: unless-stopped
+
+# =========================================================================
+# Named volumes
+# =========================================================================
+volumes:
+  postgres_data:
+    driver: local
+  local_storage:
+    driver: local
+  ml_model_cache:
+    driver: local
+  pgadmin_data:
+    driver: local

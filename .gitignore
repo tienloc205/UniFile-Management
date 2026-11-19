@@ -1,0 +1,55 @@
+# Compiled class files
+target/
+*.class
+
+# Spring Boot
+*.jar
+*.war
+
+# IDE
+.idea/
+*.iml
+*.iws
+.vscode/
+
+# Environment & secrets (NEVER commit)
+.env
+*.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+htmlcov/
+.coverage
+dist/
+build/
+*.egg-info/
+
+# Node.js (frontend - future)
+node_modules/
+.next/
+frontend/dist/
+frontend/build/
+
+# Docker
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# Logs
+*.log
+logs/
+
+# Test data (do not commit real personal data)
+test-data/personal/
+
+# Maven wrapper (optional)
+!.mvn/wrapper/maven-wrapper.jar
