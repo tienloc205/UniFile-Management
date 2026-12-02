@@ -29,7 +29,7 @@ public class OpenApiConfig {
                 .version("0.1.0-SNAPSHOT")
                 .contact(new Contact()
                     .name("UniFile AI Team")
-                    .email("dev@unifile.local"))
+                    .email("dotienloc2005@gmail.com"))
                 .license(new License().name("MIT")))
             .servers(List.of(
                 new Server().url("http://localhost:8080").description("Local Docker"),

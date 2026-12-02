@@ -60,7 +60,18 @@ ml:
 
 storage:
   local:
-    allowlist: ${LOCAL_STORAGE_ALLOWLIST:/data/local-storage}
+    allowlist: ${LOCAL_STORAGE_ALLOWLIST:D:/,C:/Users,/data/local-storage}
+
+app:
+  frontend-url: ${FRONTEND_URL:http://localhost:5173}
+  security:
+    credentials-key: ${CREDENTIALS_KEY:}
+
+google:
+  drive:
+    client-id: ${GOOGLE_CLIENT_ID:placeholder}
+    client-secret: ${GOOGLE_CLIENT_SECRET:placeholder}
+    redirect-uri: ${GOOGLE_REDIRECT_URI:http://localhost:8080/api/v1/providers/google/oauth/callback}
 
 async:
   executor:

@@ -25,6 +25,7 @@ public class ProviderService {
     private final ProviderConnectionRepository connectionRepository;
     private final UserRepository userRepository;
     private final StorageConnectorFactory connectorFactory;
+    private final CredentialCipher credentialCipher;
 
     @Transactional
     public ProviderDtos.ProviderResponse registerLocalProvider(Long userId, ProviderDtos.RegisterLocalProviderRequest request) {
@@ -51,10 +52,70 @@ public class ProviderService {
 
     @Transactional(readOnly = true)
     public List<ProviderDtos.ProviderResponse> listProviders(Long userId) {
-        return connectionRepository.findByUserId(userId)
+        return connectionRepository.findByUserIdAndStatus(userId, ProviderStatus.ACTIVE)
             .stream()
             .map(this::mapToDto)
             .toList();
+    }
+
+    @Transactional
+    public ProviderDtos.ProviderResponse registerGoogleDriveProvider(Long userId, java.util.Map<String, Object> tokenData, java.util.Map<String, String> userInfo) {
+        User user = getOrCreateDemoUser(userId);
+        StorageConnector connector = connectorFactory.getConnector(ProviderType.GOOGLE_DRIVE);
+
+        String email = userInfo != null ? userInfo.getOrDefault("email", "cloud") : "cloud";
+        String name = userInfo != null ? userInfo.getOrDefault("name", "Google Drive") : "Google Drive";
+        String displayName = "Google Drive (" + (org.springframework.util.StringUtils.hasText(email) ? email : name) + ")";
+
+        String credentialsJson;
+        try {
+            credentialsJson = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(tokenData);
+        } catch (Exception e) {
+            credentialsJson = "{}";
+        }
+
+        ProviderConnection connection = connectionRepository.findByUserId(user.getId())
+            .stream()
+            .filter(c -> c.getProviderType() == ProviderType.GOOGLE_DRIVE)
+            .findFirst()
+            .orElseGet(() -> ProviderConnection.builder()
+                .user(user)
+                .providerType(ProviderType.GOOGLE_DRIVE)
+                .build());
+
+        connection.setDisplayName(displayName);
+        connection.setStatus(ProviderStatus.ACTIVE);
+        connection.setCredentialsRef(credentialCipher.encrypt(credentialsJson));
+        connection.setCapabilities(connector.getCapabilities());
+
+        ProviderConnection saved = connectionRepository.save(connection);
+        log.info("Đã kết nối thành công Google Drive cho user={}: connectionId={}", user.getEmail(), saved.getId());
+        return mapToDto(saved);
+    }
+
+    @Transactional
+    public ProviderDtos.ProviderResponse createDemoGoogleDriveProvider(Long userId) {
+        User user = getOrCreateDemoUser(userId);
+        StorageConnector connector = connectorFactory.getConnector(ProviderType.GOOGLE_DRIVE);
+
+        ProviderConnection connection = connectionRepository.findByUserId(user.getId())
+            .stream()
+            .filter(c -> c.getProviderType() == ProviderType.GOOGLE_DRIVE)
+            .findFirst()
+            .orElseGet(() -> ProviderConnection.builder()
+                .user(user)
+                .providerType(ProviderType.GOOGLE_DRIVE)
+                .build());
+
+        connection.setDisplayName("Google Drive (Demo Account)");
+        connection.setStatus(ProviderStatus.ACTIVE);
+        connection.setCredentialsRef("{\"isMock\":true}");
+        connection.setCapabilities(connector.getCapabilities());
+
+        ProviderConnection saved = connectionRepository.save(connection);
+        connector.validateConnection(saved);
+        log.info("Đã tạo kết nối Google Drive Demo cho user={}: connectionId={}", user.getEmail(), saved.getId());
+        return mapToDto(saved);
     }
 
     @Transactional(readOnly = true)
@@ -70,8 +131,9 @@ public class ProviderService {
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
 
         conn.setStatus(ProviderStatus.DISCONNECTED);
+        conn.setCredentialsRef(null);
         connectionRepository.save(conn);
-        log.info("Đã ngắt kết nối provider id={}", connectionId);
+        log.info("Đã ngắt kết nối và thu hồi credential provider id={}", connectionId);
     }
 
     public User getOrCreateDemoUser(Long userId) {

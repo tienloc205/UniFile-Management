@@ -61,60 +61,69 @@ services:
   # =========================================================================
   # Spring Boot Core Backend
   # =========================================================================
-  core-backend:
-    build:
-      context: ./core-backend
-      dockerfile: Dockerfile
-    container_name: unifile-core
-    ports:
-      - "8080:8080"
-    environment:
-      DB_URL: jdbc:postgresql://postgres:5432/unifiledb
-      DB_USER: ${DB_USER:-unifile}
-      DB_PASS: ${DB_PASS:-unifile_pass}
-      ML_WORKER_URL: http://ml-worker:8000
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-placeholder}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-placeholder}
-      LOCAL_STORAGE_ALLOWLIST: /data/local-storage
-      SERVER_PORT: 8080
-    volumes:
-      - local_storage:/data/local-storage
-    depends_on:
-      postgres:
-        condition: service_healthy
-      ml-worker:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 5
-      start_period: 90s
-    restart: unless-stopped
+#  core-backend:
+#    build:
+#      context: ./core-backend
+#      dockerfile: Dockerfile
+#    container_name: unifile-core
+#    ports:
+#      - "8080:8080"
+#    environment:
+#      DB_URL: jdbc:postgresql://postgres:5432/unifiledb
+#      DB_USER: ${DB_USER:-unifile}
+#      DB_PASS: ${DB_PASS:-unifile_pass}
+#      ML_WORKER_URL: http://ml-worker:8000
+#      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-placeholder}
+#      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-placeholder}
+#      LOCAL_STORAGE_ALLOWLIST: /data/local-storage
+#      SERVER_PORT: 8080
+#    volumes:
+#      - local_storage:/data/local-storage
+#    depends_on:
+#      postgres:
+#        condition: service_healthy
+#      ml-worker:
+#        condition: service_healthy
+#    healthcheck:
+#      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 5
+#      start_period: 90s
+#    restart: unless-stopped
+#
+#  # =========================================================================
+#  # Python MCP Server (FastMCP)
+#  # =========================================================================
+#  mcp-server:
+#    build:
+#      context: ./mcp-server
+#      dockerfile: Dockerfile
+#    container_name: unifile-mcp
+#    ports:
+#      - "8090:8090"
+#    environment:
+#      CORE_BACKEND_URL: http://core-backend:8080
+#      MCP_PORT: 8090
+#    depends_on:
+#      core-backend:
+#        condition: service_healthy
+#    restart: unless-stopped
 
   # =========================================================================
-  # Java MCP Server
+  # React Web File Explorer (Vite + Tailwind + TS)
+  # Access: http://localhost:3000
   # =========================================================================
-  mcp-server:
-    build:
-      context: ./mcp-server
-      dockerfile: Dockerfile
-    container_name: unifile-mcp
-    ports:
-      - "8090:8090"
-    environment:
-      CORE_BACKEND_URL: http://core-backend:8080
-      MCP_SERVER_PORT: 8090
-    depends_on:
-      core-backend:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8090/actuator/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-    restart: unless-stopped
+#  frontend:
+#    build:
+#      context: ./frontend
+#      dockerfile: Dockerfile
+#    container_name: unifile-frontend
+#    ports:
+#      - "3000:80"
+#    depends_on:
+#      - core-backend
+#    restart: unless-stopped
 
   # =========================================================================
   # pgAdmin (optional, only with --profile tools)

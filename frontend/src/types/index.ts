@@ -1,0 +1,51 @@
+export type ProviderType = 'LOCAL' | 'GOOGLE_DRIVE' | 'ONEDRIVE';
+
+export type ProviderStatus = 'CONNECTED' | 'DISCONNECTED' | 'ERROR';
+
+export interface ProviderCapabilities {
+  canRead?: boolean;
+  canWrite?: boolean;
+  canDelete?: boolean;
+  canUpload?: boolean;
+  canDownload?: boolean;
+  canRename?: boolean;
+  canStream?: boolean;
+  [key: string]: unknown;
+}
+
+export interface ProviderConnection {
+  id: number;
+  providerType: ProviderType;
+  displayName?: string;
+  rootPath?: string;
+  status: ProviderStatus;
+  capabilities: ProviderCapabilities;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RegisterLocalRequest {
+  rootPath: string;
+  displayName: string;
+}
+
+export interface FileItem {
+  id: number;
+  connectionId: number;
+  providerType: ProviderType;
+  sourceFileId: string;
+  sourceParentId?: string | null;
+  name: string;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
+  pathOrUrl?: string | null;
+  modifiedAt?: string | null;
+  isDirectory: boolean;
+  deleted: boolean;
+}
+
+export interface ApiError {
+  errorCode?: string;
+  message?: string;
+  status?: number;
+}

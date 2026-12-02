@@ -224,21 +224,19 @@ public class LocalStorageConnector implements StorageConnector {
     }
 
     private void checkAllowlist(Path targetPath) {
-        // Hỗ trợ kiểm tra allowlist từ cấu hình
-        if (StringUtils.hasText(configuredAllowlist)) {
-            String[] allowedRoots = configuredAllowlist.split("[,;]");
-            boolean matched = false;
-            for (String allowed : allowedRoots) {
-                Path allowedPath = Paths.get(allowed.trim()).toAbsolutePath().normalize();
-                if (targetPath.startsWith(allowedPath)) {
-                    matched = true;
-                    break;
-                }
+        if (!StringUtils.hasText(configuredAllowlist)) {
+            throw UnifileException.accessDenied("Chưa cấu hình LOCAL_STORAGE_ALLOWLIST");
+        }
+        String[] allowedRoots = configuredAllowlist.split("[,;]");
+        for (String allowed : allowedRoots) {
+            if (!StringUtils.hasText(allowed)) {
+                continue;
             }
-            // Trong môi trường dev local, cho phép linh hoạt nếu allowlist là /data/local-storage
-            if (!matched && !configuredAllowlist.equals("/data/local-storage")) {
-                throw UnifileException.accessDenied("Thư mục không nằm trong danh sách được cấp phép (Allowlist): " + targetPath);
+            Path allowedPath = Paths.get(allowed.trim()).toAbsolutePath().normalize();
+            if (targetPath.startsWith(allowedPath)) {
+                return;
             }
         }
+        throw UnifileException.accessDenied("Thư mục không nằm trong danh sách được cấp phép (Allowlist): " + targetPath);
     }
 }

@@ -30,6 +30,9 @@ class LocalStorageConnectorTest {
     @BeforeEach
     void setUp() {
         connector = new LocalStorageConnector();
+        org.springframework.test.util.ReflectionTestUtils.setField(
+            connector, "configuredAllowlist", tempDir.toAbsolutePath().toString()
+        );
 
         User user = User.builder().id(1L).email("test@unifile.local").build();
         connection = ProviderConnection.builder()
@@ -96,5 +99,15 @@ class LocalStorageConnectorTest {
 
         connector.deleteFile(connection, record);
         assertFalse(Files.exists(file));
+    }
+
+    @Test
+    void testValidateConnection_OutsideAllowlistRejected() {
+        ProviderConnection outside = ProviderConnection.builder()
+            .id(2L)
+            .providerType(ProviderType.LOCAL)
+            .rootPath(tempDir.getParent().toAbsolutePath().toString())
+            .build();
+        assertThrows(UnifileException.class, () -> connector.validateConnection(outside));
     }
 }

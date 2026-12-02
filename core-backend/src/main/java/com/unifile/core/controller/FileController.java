@@ -33,9 +33,18 @@ public class FileController {
     @Operation(summary = "Duyệt danh sách file/thư mục theo connectionId và thư mục cha")
     public ResponseEntity<List<FileDtos.FileItemResponse>> listFiles(
         @Parameter(description = "ID kết nối provider (Long)") @RequestParam Long connectionId,
-        @Parameter(description = "ID thư mục cha của provider (String, để trống nếu duyệt root)") @RequestParam(required = false) String parentId
+        @Parameter(description = "ID thư mục cha của provider (String, để trống nếu duyệt root)") @RequestParam(required = false) String parentId,
+        @Parameter(description = "Số trang (tùy chọn, bắt đầu từ 0)") @RequestParam(required = false) Integer page,
+        @Parameter(description = "Số mục mỗi trang (mặc định 50 khi bật phân trang)") @RequestParam(required = false) Integer size
     ) {
-        return ResponseEntity.ok(fileService.listFiles(getCurrentUserId(), connectionId, parentId));
+        List<FileDtos.FileItemResponse> all = fileService.listFiles(getCurrentUserId(), connectionId, parentId);
+        if (page != null && page >= 0) {
+            int pageSize = (size != null && size > 0) ? size : 50;
+            int from = Math.min(page * pageSize, all.size());
+            int to = Math.min(from + pageSize, all.size());
+            return ResponseEntity.ok(all.subList(from, to));
+        }
+        return ResponseEntity.ok(all);
     }
 
     @GetMapping("/{fileId}")

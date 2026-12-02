@@ -41,4 +41,8 @@ public class UnifileException extends RuntimeException {
     public static UnifileException conflict(String message) {
         return new UnifileException("CONFLICT", message, HttpStatus.CONFLICT);
     }
+
+    public static UnifileException internalError(String message) {
+        return new UnifileException("INTERNAL_SERVER_ERROR", message, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
 }
