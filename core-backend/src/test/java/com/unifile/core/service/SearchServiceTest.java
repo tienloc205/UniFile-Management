@@ -1,0 +1,74 @@
+package com.unifile.core.service;
+
+import com.unifile.core.domain.enums.ProviderType;
+import com.unifile.core.dto.SearchDtos;
+import com.unifile.core.exception.UnifileException;
+import com.unifile.core.repository.SearchRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+class SearchServiceTest {
+
+    @Mock
+    private SearchRepository searchRepository;
+
+    private SearchService searchService;
+
+    @BeforeEach
+    void setUp() {
+        searchService = new SearchService(searchRepository);
+    }
+
+    @Test
+    void keywordSearchReturnsResultsWithSnippetAndFilters() {
+        SearchRepository.RawSearchRow row = new SearchRepository.RawSearchRow(
+            42L,
+            2L,
+            ProviderType.GOOGLE_DRIVE,
+            "Google Drive",
+            "hop-dong.pdf",
+            "application/pdf",
+            1024L,
+            "https://drive.google.com/file/d/abc",
+            OffsetDateTime.now(),
+            false,
+            1.45,
+            "Day la noi dung hop dong thue nha nam 2026 giua hai ben."
+        );
+
+        when(searchRepository.searchKeyword(1L, "hop dong", ProviderType.GOOGLE_DRIVE, null, "pdf", 10))
+            .thenReturn(List.of(row));
+
+        SearchDtos.SearchResponse resp = searchService.search(
+            1L, "hop dong", "keyword", ProviderType.GOOGLE_DRIVE, null, "pdf", 10
+        );
+
+        assertEquals(1, resp.getTotal());
+        assertEquals(42L, resp.getResults().get(0).getFileId());
+        assertEquals(ProviderType.GOOGLE_DRIVE, resp.getResults().get(0).getProviderType());
+        assertTrue(resp.getResults().get(0).getSnippet().contains("hop dong"));
+        verify(searchRepository).searchKeyword(1L, "hop dong", ProviderType.GOOGLE_DRIVE, null, "pdf", 10);
+    }
+
+    @Test
+    void rejectsEmptyQueryAndSemanticNotYetImplemented() {
+        assertThrows(UnifileException.class, () ->
+            searchService.search(1L, "   ", "keyword", null, null, null, 10)
+        );
+        UnifileException ex = assertThrows(UnifileException.class, () ->
+            searchService.search(1L, "mon pho", "semantic", null, null, null, 10)
+        );
+        assertEquals("UNSUPPORTED_OPERATION", ex.getErrorCode());
+    }
+}

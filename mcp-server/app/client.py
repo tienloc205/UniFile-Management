@@ -38,6 +38,13 @@ class CoreBackendClient:
             resp.raise_for_status()
             return resp.content
 
+    async def get_file_text(self, file_id: int, max_chars: int = 10000) -> Dict[str, Any]:
+        url = f"{self.base_url}/api/v1/files/{file_id}/text"
+        async with httpx.AsyncClient(timeout=self.timeout) as client:
+            resp = await client.get(url, params={"maxChars": max_chars})
+            resp.raise_for_status()
+            return resp.json()
+
     async def delete_file(self, file_id: int, confirm: bool = True) -> Any:
         url = f"{self.base_url}/api/v1/files/{file_id}"
         async with httpx.AsyncClient(timeout=self.timeout) as client:

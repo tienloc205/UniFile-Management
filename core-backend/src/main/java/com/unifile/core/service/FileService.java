@@ -18,7 +18,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.unifile.core.domain.entity.ContentIndex;
+import com.unifile.core.domain.enums.IndexKind;
+import com.unifile.core.repository.ContentIndexRepository;
+
+import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +34,8 @@ public class FileService {
     private final FileRecordRepository fileRecordRepository;
     private final ProviderConnectionRepository connectionRepository;
     private final StorageConnectorFactory connectorFactory;
+    private final ContentIndexRepository contentIndexRepository;
+    private final TextExtractor textExtractor;
 
     @Transactional
     public List<FileDtos.FileItemResponse> listFiles(Long userId, Long connectionId, String parentFolderId) {
@@ -71,6 +79,45 @@ public class FileService {
         FileRecord file = getFileAndCheckAccess(userId, fileId);
         StorageConnector connector = connectorFactory.getConnector(file.getConnection().getProviderType());
         return connector.getFileContent(file.getConnection(), file);
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> extractFileText(Long userId, Long fileId, int maxChars) {
+        FileRecord file = getFileAndCheckAccess(userId, fileId);
+        if (Boolean.TRUE.equals(file.getIsDirectory())) {
+            throw UnifileException.validationError("Không thể đọc nội dung văn bản của thư mục");
+        }
+        int boundedMax = Math.max(1, Math.min(maxChars, 50_000));
+
+        String text = contentIndexRepository
+            .findByFileRecordIdAndIndexKind(fileId, IndexKind.TEXT)
+            .map(ContentIndex::getExtractedText)
+            .orElse(null);
+
+        String source = "index";
+        if (text == null) {
+            if (!textExtractor.isSupported(file.getName(), file.getMimeType())) {
+                throw UnifileException.unsupportedOperation("Định dạng tệp không hỗ trợ đọc văn bản trực tiếp: " + file.getMimeType());
+            }
+            StorageConnector connector = connectorFactory.getConnector(file.getConnection().getProviderType());
+            Resource resource = connector.getFileContent(file.getConnection(), file);
+            try (InputStream is = resource.getInputStream()) {
+                text = textExtractor.extract(is, file.getName(), file.getMimeType());
+                source = "live_extract";
+            } catch (Exception e) {
+                throw UnifileException.internalError("Không thể trích xuất văn bản từ tệp: " + e.getMessage());
+            }
+        }
+
+        boolean truncated = text.length() > boundedMax;
+        String content = truncated ? text.substring(0, boundedMax) : text;
+        return Map.of(
+            "file_id", file.getId(),
+            "name", file.getName(),
+            "source", source,
+            "content", content,
+            "truncated", truncated
+        );
     }
 
     @Transactional

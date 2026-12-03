@@ -76,6 +76,15 @@ public class FileController {
             .body(resource);
     }
 
+    @GetMapping("/{fileId}/text")
+    @Operation(summary = "Đọc nội dung văn bản (TXT/PDF đã trích xuất) phục vụ AI/MCP")
+    public ResponseEntity<java.util.Map<String, Object>> getFileText(
+        @Parameter(description = "ID nội bộ của file (Long)") @PathVariable Long fileId,
+        @Parameter(description = "Số ký tự tối đa (mặc định 10000, tối đa 50000)") @RequestParam(defaultValue = "10000") int maxChars
+    ) {
+        return ResponseEntity.ok(fileService.extractFileText(getCurrentUserId(), fileId, maxChars));
+    }
+
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Tải file lên thư mục được phép")
     public ResponseEntity<FileDtos.FileItemResponse> uploadFile(
