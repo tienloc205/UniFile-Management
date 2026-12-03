@@ -66,6 +66,10 @@ app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
   security:
     credentials-key: ${CREDENTIALS_KEY:}
+  sync:
+    schedule-enabled: ${SYNC_SCHEDULE_ENABLED:true}
+    schedule-delay-ms: ${SYNC_SCHEDULE_DELAY_MS:1800000}
+    initial-delay-ms: ${SYNC_INITIAL_DELAY_MS:60000}
 
 google:
   drive:
