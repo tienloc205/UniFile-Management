@@ -110,4 +110,29 @@ class LocalStorageConnectorTest {
             .build();
         assertThrows(UnifileException.class, () -> connector.validateConnection(outside));
     }
+
+    @Test
+    void testExcludeProjectDirectoryFromListingAndAccess() throws IOException {
+        Path projectDir = Files.createDirectory(tempDir.resolve("UniFile-Management"));
+        Files.writeString(projectDir.resolve("secret.txt"), "source code");
+        Files.writeString(tempDir.resolve("normal.txt"), "normal content");
+
+        List<FileRecord> files = connector.getListFiles(connection, null);
+        assertEquals(1, files.size());
+        assertEquals("normal.txt", files.get(0).getName());
+
+        ProviderConnection projectConn = ProviderConnection.builder()
+            .id(3L)
+            .providerType(ProviderType.LOCAL)
+            .rootPath(projectDir.toAbsolutePath().toString())
+            .build();
+        assertThrows(UnifileException.class, () -> connector.validateConnection(projectConn));
+
+        FileRecord blockedRecord = FileRecord.builder()
+            .connection(connection)
+            .sourceFileId("UniFile-Management/secret.txt")
+            .name("secret.txt")
+            .build();
+        assertThrows(UnifileException.class, () -> connector.getFileContent(connection, blockedRecord));
+    }
 }

@@ -32,6 +32,9 @@ public class LocalStorageConnector implements StorageConnector {
     @Value("${storage.local.allowlist:/data/local-storage}")
     private String configuredAllowlist;
 
+    // TODO(deploy): Xóa logic chặn thư mục dự án UniFile-Management này khi deploy lên Production
+    private static final String EXCLUDED_PROJECT_DIR = "UniFile-Management";
+
     @Override
     public void validateConnection(ProviderConnection connection) {
         String rootPath = connection.getRootPath();
@@ -46,6 +49,10 @@ public class LocalStorageConnector implements StorageConnector {
 
         // Kiểm tra allowlist
         checkAllowlist(path);
+
+        if (isExcludedProjectPath(path)) {
+            throw UnifileException.accessDenied("Không được phép kết nối vào thư mục dự án (" + EXCLUDED_PROJECT_DIR + ")");
+        }
     }
 
     @Override
@@ -67,13 +74,16 @@ public class LocalStorageConnector implements StorageConnector {
             targetDir = resolveSafePath(root, sourceParentId);
         }
 
-        if (!Files.exists(targetDir) || !Files.isDirectory(targetDir)) {
+        if (!Files.exists(targetDir) || !Files.isDirectory(targetDir) || isExcludedProjectPath(targetDir)) {
             return Collections.emptyList();
         }
 
         List<FileRecord> records = new ArrayList<>();
         try (Stream<Path> stream = Files.list(targetDir)) {
             for (Path item : stream.toList()) {
+                if (isExcludedProjectPath(item)) {
+                    continue;
+                }
                 BasicFileAttributes attrs = Files.readAttributes(item, BasicFileAttributes.class);
                 String relativeId = root.relativize(item).toString().replace("\\", "/");
                 String parentId = root.equals(item.getParent()) ? null : root.relativize(item.getParent()).toString().replace("\\", "/");
@@ -220,7 +230,20 @@ public class LocalStorageConnector implements StorageConnector {
         if (!target.startsWith(root)) {
             throw UnifileException.accessDenied("Cảnh báo bảo mật: Phát hiện đường dẫn ngoài phạm vi cho phép (Path Traversal)");
         }
+        if (isExcludedProjectPath(target)) {
+            throw UnifileException.accessDenied("Không được phép truy cập tệp trong thư mục dự án (" + EXCLUDED_PROJECT_DIR + ")");
+        }
         return target;
+    }
+
+    private boolean isExcludedProjectPath(Path path) {
+        Path normalized = path.toAbsolutePath().normalize();
+        for (Path segment : normalized) {
+            if (EXCLUDED_PROJECT_DIR.equalsIgnoreCase(segment.toString())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void checkAllowlist(Path targetPath) {
