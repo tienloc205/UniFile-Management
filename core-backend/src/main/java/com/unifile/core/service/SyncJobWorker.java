@@ -223,12 +223,9 @@ public class SyncJobWorker {
     }
 
     private boolean isSupportedImage(String fileName, String mimeType) {
-        if (StringUtils.hasText(mimeType)) {
-            String lower = mimeType.toLowerCase();
-            if (lower.equals("image/jpeg") || lower.equals("image/jpg")
-                || lower.equals("image/png") || lower.equals("image/webp")) {
-                return true;
-            }
+        if (StringUtils.hasText(mimeType)
+            && FileConstants.IMAGE_MIME_TYPES.contains(mimeType.toLowerCase())) {
+            return true;
         }
         if (!StringUtils.hasText(fileName)) {
             return false;

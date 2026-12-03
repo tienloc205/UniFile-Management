@@ -19,6 +19,10 @@ public final class FileConstants {
     );
 
     public static final Set<String> IMAGE_EXTENSIONS = Set.of(
-        "jpg", "jpeg", "png", "webp"
+        "jpg", "jpeg", "png", "webp", "jfif"
+    );
+
+    public static final Set<String> IMAGE_MIME_TYPES = Set.of(
+        "image/jpeg", "image/jpg", "image/jfif", "image/png", "image/webp"
     );
 }
