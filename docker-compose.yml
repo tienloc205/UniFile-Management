@@ -8,12 +8,6 @@ version: '3.9'
 #   docker compose --profile tools up -d   # Include pgAdmin
 #
 # First run will download ML model (~350MB for clip-ViT-B-32) — wait for ml-worker healthcheck.
-
-services:
-
-  # =========================================================================
-  # PostgreSQL 16 with pgvector extension
-  # =========================================================================
   postgres:
     image: pgvector/pgvector:pg16
     container_name: unifile-postgres
@@ -33,6 +27,12 @@ services:
       retries: 5
       start_period: 20s
     restart: unless-stopped
+services:
+
+  # =========================================================================
+  # PostgreSQL 16 with pgvector extension
+  # =========================================================================
+
 
   # =========================================================================
   # Python FastAPI ML Worker (CLIP embedding service)

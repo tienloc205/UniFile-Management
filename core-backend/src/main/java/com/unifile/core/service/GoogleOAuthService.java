@@ -3,6 +3,7 @@ package com.unifile.core.service;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unifile.core.constant.GoogleDriveConstants;
 import com.unifile.core.domain.entity.ProviderConnection;
 import com.unifile.core.exception.UnifileException;
 import com.unifile.core.repository.ProviderConnectionRepository;
@@ -39,11 +40,6 @@ public class GoogleOAuthService {
     @Value("${google.drive.redirect-uri:http://localhost:8080/api/v1/providers/google/oauth/callback}")
     private String redirectUri;
 
-    private static final String GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
-    private static final String GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
-    private static final String GOOGLE_USERINFO_URL = "https://www.googleapis.com/oauth2/v3/userinfo";
-    private static final String GOOGLE_DRIVE_SCOPE = "https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/userinfo.profile";
-
     public boolean isConfigured() {
         return StringUtils.hasText(clientId) 
             && !clientId.equalsIgnoreCase("placeholder")
@@ -59,11 +55,11 @@ public class GoogleOAuthService {
             );
         }
 
-        return GOOGLE_AUTH_URL + "?"
+        return GoogleDriveConstants.GOOGLE_AUTH_URL + "?"
             + "client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8)
             + "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8)
             + "&response_type=code"
-            + "&scope=" + URLEncoder.encode(GOOGLE_DRIVE_SCOPE, StandardCharsets.UTF_8)
+            + "&scope=" + URLEncoder.encode(GoogleDriveConstants.GOOGLE_DRIVE_SCOPE, StandardCharsets.UTF_8)
             + "&access_type=offline"
             + "&prompt=consent";
     }
@@ -80,7 +76,7 @@ public class GoogleOAuthService {
 
         try {
             String response = restClient.post()
-                .uri(GOOGLE_TOKEN_URL)
+                .uri(GoogleDriveConstants.GOOGLE_TOKEN_URL)
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .body(form)
                 .retrieve()
@@ -105,7 +101,7 @@ public class GoogleOAuthService {
         RestClient restClient = RestClient.create();
         try {
             String response = restClient.get()
-                .uri(GOOGLE_USERINFO_URL)
+                .uri(GoogleDriveConstants.GOOGLE_USERINFO_URL)
                 .header("Authorization", "Bearer " + accessToken)
                 .retrieve()
                 .body(String.class);
@@ -151,7 +147,7 @@ public class GoogleOAuthService {
                 form.add("grant_type", "refresh_token");
 
                 String response = restClient.post()
-                    .uri(GOOGLE_TOKEN_URL)
+                    .uri(GoogleDriveConstants.GOOGLE_TOKEN_URL)
                     .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                     .body(form)
                     .retrieve()

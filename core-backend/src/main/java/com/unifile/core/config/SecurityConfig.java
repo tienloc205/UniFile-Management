@@ -29,7 +29,6 @@ public class SecurityConfig {
             .cors(Customizer.withDefaults())
             // Disable CSRF for REST API (stateless)
             .csrf(AbstractHttpConfigurer::disable)
-            // DEV: permit all — tighten in W2 when auth is wired up
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
                     "/actuator/**",

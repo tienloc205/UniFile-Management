@@ -60,7 +60,7 @@ public class LocalStorageConnector implements StorageConnector {
     }
 
     @Override
-    public List<FileRecord> listFiles(ProviderConnection connection, String sourceParentId) {
+    public List<FileRecord> getListFiles(ProviderConnection connection, String sourceParentId) {
         Path root = Paths.get(connection.getRootPath()).toAbsolutePath().normalize();
         Path targetDir = root;
         if (StringUtils.hasText(sourceParentId)) {

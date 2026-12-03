@@ -45,7 +45,7 @@ class GoogleDriveConnectorTest {
 
     @Test
     void testListFiles_MockMode() {
-        List<FileRecord> files = connector.listFiles(mockConnection, null);
+        List<FileRecord> files = connector.getListFiles(mockConnection, null);
         assertNotNull(files);
         assertFalse(files.isEmpty());
         assertTrue(files.stream().anyMatch(f -> f.getName().contains("SRS_UniFile_Management")));
@@ -71,7 +71,7 @@ class GoogleDriveConnectorTest {
 
     @Test
     void testRenameAndDelete_MockMode() {
-        List<FileRecord> initialFiles = connector.listFiles(mockConnection, null);
+        List<FileRecord> initialFiles = connector.getListFiles(mockConnection, null);
         FileRecord target = initialFiles.get(0);
         String oldName = target.getName();
 
@@ -79,7 +79,7 @@ class GoogleDriveConnectorTest {
         assertEquals("Renamed_" + oldName, renamed.getName());
 
         connector.deleteFile(mockConnection, renamed);
-        List<FileRecord> afterDelete = connector.listFiles(mockConnection, null);
+        List<FileRecord> afterDelete = connector.getListFiles(mockConnection, null);
         assertFalse(afterDelete.stream().anyMatch(f -> f.getSourceFileId().equals(target.getSourceFileId())));
     }
 }

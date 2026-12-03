@@ -5,7 +5,6 @@ import com.unifile.core.domain.entity.ProviderConnection;
 import org.springframework.core.io.Resource;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -28,7 +27,7 @@ public interface StorageConnector {
     /**
      * Liệt kê file và thư mục theo parent ID (hoặc root nếu parentId = null).
      */
-    List<FileRecord> listFiles(ProviderConnection connection, String sourceParentId);
+    List<FileRecord> getListFiles(ProviderConnection connection, String sourceParentId);
 
     /**
      * Đọc nội dung file dạng Stream / Resource để download.

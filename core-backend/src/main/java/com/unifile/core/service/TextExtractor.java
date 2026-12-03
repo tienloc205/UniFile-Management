@@ -1,5 +1,6 @@
 package com.unifile.core.service;
 
+import com.unifile.core.constant.FileConstants;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -9,21 +10,12 @@ import org.springframework.util.StringUtils;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.Set;
 
 /**
  * Trích xuất văn bản thuần túy từ TXT/code/markup và PDF (dùng Apache PDFBox).
  */
 @Component
 public class TextExtractor {
-
-    private static final int MAX_BYTES = 5 * 1024 * 1024; // 5MB
-    private static final int MAX_CHARS = 500_000;
-
-    private static final Set<String> TEXT_EXTENSIONS = Set.of(
-        "txt", "md", "csv", "json", "xml", "yml", "yaml", "log",
-        "java", "py", "ts", "tsx", "js", "jsx", "sql", "html", "css"
-    );
 
     public boolean isSupported(String fileName, String mimeType) {
         if (isPdf(fileName, mimeType)) {
@@ -37,11 +29,11 @@ public class TextExtractor {
             return true;
         }
         String ext = getExtension(fileName);
-        return TEXT_EXTENSIONS.contains(ext);
+        return FileConstants.TEXT_EXTENSIONS.contains(ext);
     }
 
     public String extract(InputStream inputStream, String fileName, String mimeType) throws IOException {
-        byte[] bytes = inputStream.readNBytes(MAX_BYTES);
+        byte[] bytes = inputStream.readNBytes(FileConstants.MAX_EXTRACT_BYTES);
         String raw;
         if (isPdf(fileName, mimeType)) {
             try (PDDocument document = Loader.loadPDF(bytes)) {
@@ -54,8 +46,8 @@ public class TextExtractor {
 
         // PostgreSQL TEXT không cho phép ký tự NUL (\u0000)
         String sanitized = raw.replace("\u0000", "").trim();
-        if (sanitized.length() > MAX_CHARS) {
-            return sanitized.substring(0, MAX_CHARS);
+        if (sanitized.length() > FileConstants.MAX_EXTRACT_CHARS) {
+            return sanitized.substring(0, FileConstants.MAX_EXTRACT_CHARS);
         }
         return sanitized;
     }

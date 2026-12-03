@@ -1,5 +1,6 @@
 package com.unifile.core.service;
 
+import com.unifile.core.constant.SecurityConstants;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -22,11 +23,6 @@ import java.util.Base64;
 @Slf4j
 public class CredentialCipher {
 
-    private static final String PREFIX = "enc:v1:";
-    private static final int IV_LENGTH = 12;
-    private static final int TAG_BITS = 128;
-    private static final String DEV_KEY = "unifile-dev-only-key-change-me";
-
     private final SecretKeySpec keySpec;
     private final SecureRandom random = new SecureRandom();
 
@@ -34,7 +30,7 @@ public class CredentialCipher {
         String effective = key;
         if (!StringUtils.hasText(effective)) {
             log.warn("CREDENTIALS_KEY chưa được cấu hình, dùng khóa DEV mặc định. KHÔNG dùng ở môi trường thật!");
-            effective = DEV_KEY;
+            effective = SecurityConstants.DEV_CREDENTIALS_KEY;
         }
         try {
             byte[] hash = MessageDigest.getInstance("SHA-256").digest(effective.getBytes(StandardCharsets.UTF_8));
@@ -49,14 +45,14 @@ public class CredentialCipher {
             return null;
         }
         try {
-            byte[] iv = new byte[IV_LENGTH];
+            byte[] iv = new byte[SecurityConstants.GCM_IV_LENGTH];
             random.nextBytes(iv);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.ENCRYPT_MODE, keySpec, new GCMParameterSpec(TAG_BITS, iv));
+            cipher.init(Cipher.ENCRYPT_MODE, keySpec, new GCMParameterSpec(SecurityConstants.GCM_TAG_BITS, iv));
             byte[] cipherText = cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8));
             ByteBuffer buf = ByteBuffer.allocate(iv.length + cipherText.length);
             buf.put(iv).put(cipherText);
-            return PREFIX + Base64.getEncoder().encodeToString(buf.array());
+            return SecurityConstants.CREDENTIAL_PREFIX + Base64.getEncoder().encodeToString(buf.array());
         } catch (Exception e) {
             throw new IllegalStateException("Mã hóa credentials thất bại", e);
         }
@@ -64,16 +60,16 @@ public class CredentialCipher {
 
     /** Giải mã; giá trị cũ chưa mã hóa (không có prefix) được trả nguyên để tương thích ngược. */
     public String decrypt(String stored) {
-        if (stored == null || !stored.startsWith(PREFIX)) {
+        if (stored == null || !stored.startsWith(SecurityConstants.CREDENTIAL_PREFIX)) {
             return stored;
         }
         try {
-            byte[] all = Base64.getDecoder().decode(stored.substring(PREFIX.length()));
-            byte[] iv = new byte[IV_LENGTH];
-            System.arraycopy(all, 0, iv, 0, IV_LENGTH);
+            byte[] all = Base64.getDecoder().decode(stored.substring(SecurityConstants.CREDENTIAL_PREFIX.length()));
+            byte[] iv = new byte[SecurityConstants.GCM_IV_LENGTH];
+            System.arraycopy(all, 0, iv, 0, SecurityConstants.GCM_IV_LENGTH);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, keySpec, new GCMParameterSpec(TAG_BITS, iv));
-            byte[] plain = cipher.doFinal(all, IV_LENGTH, all.length - IV_LENGTH);
+            cipher.init(Cipher.DECRYPT_MODE, keySpec, new GCMParameterSpec(SecurityConstants.GCM_TAG_BITS, iv));
+            byte[] plain = cipher.doFinal(all, SecurityConstants.GCM_IV_LENGTH, all.length - SecurityConstants.GCM_IV_LENGTH);
             return new String(plain, StandardCharsets.UTF_8);
         } catch (Exception e) {
             throw new IllegalStateException("Giải mã credentials thất bại (sai CREDENTIALS_KEY?)", e);

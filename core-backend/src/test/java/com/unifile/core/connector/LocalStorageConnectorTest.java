@@ -64,7 +64,7 @@ class LocalStorageConnectorTest {
         assertEquals("hello.txt", uploaded.getName());
         assertEquals("hello.txt", uploaded.getSourceFileId());
 
-        List<FileRecord> list = connector.listFiles(connection, null);
+        List<FileRecord> list = connector.getListFiles(connection, null);
         assertEquals(1, list.size());
         assertEquals("hello.txt", list.get(0).getName());
     }

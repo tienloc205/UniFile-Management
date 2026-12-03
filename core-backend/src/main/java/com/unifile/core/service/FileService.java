@@ -11,8 +11,6 @@ import com.unifile.core.repository.ProviderConnectionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -43,7 +41,7 @@ public class FileService {
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
 
         StorageConnector connector = connectorFactory.getConnector(conn.getProviderType());
-        List<FileRecord> scannedFiles = connector.listFiles(conn, parentFolderId);
+        List<FileRecord> scannedFiles = connector.getListFiles(conn, parentFolderId);
 
         // Đồng bộ các file record vào DB để quản lý ID nội bộ (Long PK)
         for (FileRecord scanned : scannedFiles) {

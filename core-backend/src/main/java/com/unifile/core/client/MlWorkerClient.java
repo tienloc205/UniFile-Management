@@ -1,6 +1,7 @@
 package com.unifile.core.client;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.unifile.core.constant.MlConstants;
 import com.unifile.core.exception.UnifileException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,8 +26,6 @@ import java.util.Map;
 @Component
 @Slf4j
 public class MlWorkerClient {
-
-    private static final int EXPECTED_DIMENSION = 512;
 
     private final RestClient restClient;
     private final int maxImageSizeMb;
@@ -123,9 +122,11 @@ public class MlWorkerClient {
         if (resp == null || resp.embedding() == null || resp.embedding().isEmpty()) {
             throw UnifileException.providerUnavailable("ML Worker trả về vector rỗng");
         }
-        if (resp.dimension() != EXPECTED_DIMENSION || resp.embedding().size() != EXPECTED_DIMENSION) {
+        if (resp.dimension() != MlConstants.EXPECTED_EMBEDDING_DIMENSION
+                || resp.embedding().size() != MlConstants.EXPECTED_EMBEDDING_DIMENSION) {
             throw UnifileException.providerUnavailable(
-                "Sai kích thước vector embedding: kỳ vọng " + EXPECTED_DIMENSION + ", nhận " + resp.embedding().size()
+                "Sai kích thước vector embedding: kỳ vọng "
+                    + MlConstants.EXPECTED_EMBEDDING_DIMENSION + ", nhận " + resp.embedding().size()
             );
         }
         float[] vector = new float[resp.embedding().size()];

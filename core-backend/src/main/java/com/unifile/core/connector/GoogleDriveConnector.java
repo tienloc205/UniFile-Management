@@ -2,6 +2,7 @@ package com.unifile.core.connector;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.unifile.core.constant.GoogleDriveConstants;
 import com.unifile.core.domain.entity.FileRecord;
 import com.unifile.core.domain.entity.ProviderConnection;
 import com.unifile.core.exception.UnifileException;
@@ -29,10 +30,6 @@ public class GoogleDriveConnector implements StorageConnector {
 
     private final GoogleOAuthService oAuthService;
     private final ObjectMapper objectMapper;
-
-    private static final String DRIVE_API_FILES = "https://www.googleapis.com/drive/v3/files";
-    private static final String DRIVE_API_UPLOAD = "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart";
-    private static final String FOLDER_MIME = "application/vnd.google-apps.folder";
 
     // Bộ nhớ đệm dành riêng cho kịch bản Demo / Mock (khi chưa cấu hình GCP credentials)
     private final Map<String, List<FileRecord>> mockFilesByConnection = new ConcurrentHashMap<>();
@@ -64,7 +61,7 @@ public class GoogleDriveConnector implements StorageConnector {
     }
 
     @Override
-    public List<FileRecord> listFiles(ProviderConnection connection, String sourceParentId) {
+    public List<FileRecord> getListFiles(ProviderConnection connection, String sourceParentId) {
         if (isMockConnection(connection)) {
             return listMockFiles(connection, sourceParentId);
         }
@@ -81,7 +78,7 @@ public class GoogleDriveConnector implements StorageConnector {
 
         try {
             String jsonResp = restClient.get()
-                .uri(DRIVE_API_FILES + "?q={q}&fields=files(id,name,mimeType,size,modifiedTime,parents,webViewLink)&pageSize=100", query)
+                .uri(GoogleDriveConstants.DRIVE_API_FILES + "?q={q}&fields=files(id,name,mimeType,size,modifiedTime,parents,webViewLink)&pageSize=100", query)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .retrieve()
                 .body(String.class);
@@ -121,9 +118,9 @@ public class GoogleDriveConnector implements StorageConnector {
         String downloadUrl;
         // Xử lý tệp định dạng riêng của Google (Google Docs, Sheets, Slides) bằng cách export sang PDF
         if (mimeType != null && mimeType.startsWith("application/vnd.google-apps.")) {
-            downloadUrl = DRIVE_API_FILES + "/" + fileRecord.getSourceFileId() + "/export?mimeType=application/pdf";
+            downloadUrl = GoogleDriveConstants.DRIVE_API_FILES + "/" + fileRecord.getSourceFileId() + "/export?mimeType=application/pdf";
         } else {
-            downloadUrl = DRIVE_API_FILES + "/" + fileRecord.getSourceFileId() + "?alt=media";
+            downloadUrl = GoogleDriveConstants.DRIVE_API_FILES + "/" + fileRecord.getSourceFileId() + "?alt=media";
         }
 
         try {
@@ -182,7 +179,7 @@ public class GoogleDriveConnector implements StorageConnector {
 
             RestClient restClient = RestClient.create();
             String response = restClient.post()
-                .uri(DRIVE_API_UPLOAD)
+                .uri(GoogleDriveConstants.DRIVE_API_UPLOAD)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .header(HttpHeaders.CONTENT_TYPE, "multipart/related; boundary=" + boundary)
                 .body(fullPayload)
@@ -226,7 +223,7 @@ public class GoogleDriveConnector implements StorageConnector {
         try {
             Map<String, String> body = Map.of("name", newName);
             String response = restClient.patch()
-                .uri(DRIVE_API_FILES + "/" + fileRecord.getSourceFileId())
+                .uri(GoogleDriveConstants.DRIVE_API_FILES + "/" + fileRecord.getSourceFileId())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(body)
@@ -257,7 +254,7 @@ public class GoogleDriveConnector implements StorageConnector {
 
         try {
             restClient.delete()
-                .uri(DRIVE_API_FILES + "/" + fileRecord.getSourceFileId())
+                .uri(GoogleDriveConstants.DRIVE_API_FILES + "/" + fileRecord.getSourceFileId())
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .retrieve()
                 .toBodilessEntity();
@@ -272,7 +269,7 @@ public class GoogleDriveConnector implements StorageConnector {
         String id = node.path("id").asText();
         String name = node.path("name").asText();
         String mimeType = node.path("mimeType").asText("");
-        boolean isDir = FOLDER_MIME.equalsIgnoreCase(mimeType);
+        boolean isDir = GoogleDriveConstants.FOLDER_MIME.equalsIgnoreCase(mimeType);
 
         Long size = null;
         if (!isDir && node.has("size")) {
@@ -317,7 +314,7 @@ public class GoogleDriveConnector implements StorageConnector {
                 .connection(connection)
                 .sourceFileId("gdrive-folder-001")
                 .name("Tai_lieu_Do_an")
-                .mimeType(FOLDER_MIME)
+                .mimeType(GoogleDriveConstants.FOLDER_MIME)
                 .isDirectory(true)
                 .modifiedAt(OffsetDateTime.now().minusDays(2))
                 .pathOrUrl("https://drive.google.com/drive/folders/gdrive-folder-001")

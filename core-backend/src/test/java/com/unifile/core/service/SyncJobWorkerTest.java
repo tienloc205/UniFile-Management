@@ -129,7 +129,7 @@ class SyncJobWorkerTest {
             .deleted(false)
             .build();
 
-        when(storageConnector.listFiles(connection, null)).thenReturn(List.of(okTxt, brokenPdf));
+        when(storageConnector.getListFiles(connection, null)).thenReturn(List.of(okTxt, brokenPdf));
         when(fileRecordRepository.findByConnectionIdAndSourceFileId(10L, "a.txt")).thenReturn(Optional.empty());
         when(fileRecordRepository.findByConnectionIdAndSourceFileId(10L, "broken.pdf")).thenReturn(Optional.empty());
         when(contentIndexRepository.findByFileRecordIdAndIndexKind(any(), eq(IndexKind.TEXT)))
@@ -166,7 +166,7 @@ class SyncJobWorkerTest {
             .isDirectory(false)
             .build();
 
-        when(storageConnector.listFiles(connection, null)).thenReturn(List.of(photo));
+        when(storageConnector.getListFiles(connection, null)).thenReturn(List.of(photo));
         when(fileRecordRepository.findByConnectionIdAndSourceFileId(10L, "pho.jpg")).thenReturn(Optional.empty());
         when(contentIndexRepository.findByFileRecordIdAndIndexKind(any(), eq(IndexKind.IMAGE_EMBEDDING)))
             .thenReturn(Optional.empty());

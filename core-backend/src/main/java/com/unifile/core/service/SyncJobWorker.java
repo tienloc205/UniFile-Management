@@ -3,6 +3,7 @@ package com.unifile.core.service;
 import com.unifile.core.client.MlWorkerClient;
 import com.unifile.core.connector.StorageConnector;
 import com.unifile.core.connector.StorageConnectorFactory;
+import com.unifile.core.constant.FileConstants;
 import com.unifile.core.domain.entity.ContentIndex;
 import com.unifile.core.domain.entity.FileRecord;
 import com.unifile.core.domain.entity.IndexError;
@@ -31,8 +32,6 @@ import java.util.*;
 @RequiredArgsConstructor
 @Slf4j
 public class SyncJobWorker {
-
-    private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
 
     private final SyncJobRepository syncJobRepository;
     private final FileRecordRepository fileRecordRepository;
@@ -88,7 +87,7 @@ public class SyncJobWorker {
 
                 List<FileRecord> entries;
                 try {
-                    entries = connector.listFiles(connection, parentArg);
+                    entries = connector.getListFiles(connection, parentArg);
                 } catch (Exception e) {
                     if (parentArg == null) {
                         rootScanFailed = true;
@@ -238,7 +237,7 @@ public class SyncJobWorker {
         if (dot < 0 || dot == fileName.length() - 1) {
             return false;
         }
-        return IMAGE_EXTENSIONS.contains(fileName.substring(dot + 1).toLowerCase());
+        return FileConstants.IMAGE_EXTENSIONS.contains(fileName.substring(dot + 1).toLowerCase());
     }
 
     private FileRecord upsertFileRecord(ProviderConnection connection, FileRecord scanned) {
