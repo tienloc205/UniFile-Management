@@ -83,6 +83,73 @@ public class SearchRepository {
         params.add(query);
         params.add(likePattern);
 
+        if (providerType != null || connectionId != null || StringUtils.hasText(typeFilter)) {
+            appendFilters(sql, params, providerType, connectionId, typeFilter);
+        }
+
+        sql.append(" ORDER BY score DESC, f.modified_at DESC NULLS LAST LIMIT ? ");
+        params.add(limit);
+
+        return executeSearchQuery(sql.toString(), params, true);
+    }
+
+    public List<RawSearchRow> searchSemantic(
+        Long userId,
+        float[] queryVector,
+        String modelVersion,
+        ProviderType providerType,
+        Long connectionId,
+        String typeFilter,
+        int limit
+    ) {
+        String vectorLiteral = VectorIndexRepository.toPgVectorLiteral(queryVector);
+        List<Object> params = new ArrayList<>();
+
+        StringBuilder sql = new StringBuilder("""
+            SELECT
+                f.id AS file_id,
+                c.id AS connection_id,
+                c.provider_type,
+                c.display_name AS provider_name,
+                f.name,
+                f.mime_type,
+                f.size_bytes,
+                f.path_or_url,
+                f.modified_at,
+                f.is_directory,
+                (1.0 - (ci.embedding <=> CAST(? AS vector))) AS score
+            FROM file_record f
+            JOIN provider_connection c ON c.id = f.connection_id
+            JOIN content_index ci ON ci.file_id = f.id AND ci.index_kind = 'IMAGE_EMBEDDING'
+            WHERE c.user_id = ?
+              AND c.status = 'ACTIVE'
+              AND f.deleted = false
+              AND ci.embedding IS NOT NULL
+            """);
+
+        params.add(vectorLiteral);
+        params.add(userId);
+
+        if (StringUtils.hasText(modelVersion)) {
+            sql.append(" AND ci.model_version = ? ");
+            params.add(modelVersion);
+        }
+        appendFilters(sql, params, providerType, connectionId, typeFilter);
+
+        sql.append(" ORDER BY ci.embedding <=> CAST(? AS vector) ASC LIMIT ? ");
+        params.add(vectorLiteral);
+        params.add(limit);
+
+        return executeSearchQuery(sql.toString(), params, false);
+    }
+
+    private void appendFilters(
+        StringBuilder sql,
+        List<Object> params,
+        ProviderType providerType,
+        Long connectionId,
+        String typeFilter
+    ) {
         if (providerType != null) {
             sql.append(" AND c.provider_type = ? ");
             params.add(providerType.name());
@@ -104,11 +171,10 @@ public class SearchRepository {
                 params.add("%" + normalized + "%");
             }
         }
+    }
 
-        sql.append(" ORDER BY score DESC, f.modified_at DESC NULLS LAST LIMIT ? ");
-        params.add(limit);
-
-        return jdbcTemplate.query(sql.toString(), params.toArray(), (rs, rowNum) -> {
+    private List<RawSearchRow> executeSearchQuery(String sql, List<Object> params, boolean hasExtractedText) {
+        return jdbcTemplate.query(sql, params.toArray(), (rs, rowNum) -> {
             Timestamp ts = rs.getTimestamp("modified_at");
             OffsetDateTime modified = ts != null ? ts.toInstant().atOffset(ZoneOffset.UTC) : null;
             return new RawSearchRow(
@@ -123,7 +189,7 @@ public class SearchRepository {
                 modified,
                 rs.getBoolean("is_directory"),
                 rs.getDouble("score"),
-                rs.getString("extracted_text")
+                hasExtractedText ? rs.getString("extracted_text") : null
             );
         });
     }

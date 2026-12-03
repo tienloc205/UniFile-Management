@@ -29,7 +29,7 @@ public class SearchController {
     @Operation(summary = "Tìm kiếm tệp theo từ khóa trên tất cả nguồn lưu trữ đang hoạt động")
     public ResponseEntity<SearchDtos.SearchResponse> searchFiles(
         @Parameter(description = "Từ khóa tìm kiếm") @RequestParam("q") String q,
-        @Parameter(description = "Chế độ tìm kiếm: keyword (mặc định)") @RequestParam(defaultValue = "keyword") String mode,
+        @Parameter(description = "Chế độ tìm kiếm: keyword hoặc semantic") @RequestParam(defaultValue = "keyword") String mode,
         @Parameter(description = "Lọc theo loại nguồn: LOCAL, GOOGLE_DRIVE") @RequestParam(required = false) ProviderType provider,
         @Parameter(description = "Lọc theo ID kết nối provider") @RequestParam(required = false) Long connectionId,
         @Parameter(description = "Lọc theo định dạng/MIME (vd: pdf, text, image, application/pdf)") @RequestParam(required = false) String types,

@@ -1,5 +1,6 @@
 package com.unifile.core.service;
 
+import com.unifile.core.client.MlWorkerClient;
 import com.unifile.core.domain.enums.ProviderType;
 import com.unifile.core.dto.SearchDtos;
 import com.unifile.core.exception.UnifileException;
@@ -22,12 +23,14 @@ class SearchServiceTest {
 
     @Mock
     private SearchRepository searchRepository;
+    @Mock
+    private MlWorkerClient mlWorkerClient;
 
     private SearchService searchService;
 
     @BeforeEach
     void setUp() {
-        searchService = new SearchService(searchRepository);
+        searchService = new SearchService(searchRepository, mlWorkerClient);
     }
 
     @Test
@@ -62,13 +65,39 @@ class SearchServiceTest {
     }
 
     @Test
-    void rejectsEmptyQueryAndSemanticNotYetImplemented() {
+    void semanticSearchCallsMlWorkerAndPgVector() {
+        float[] vec = new float[512];
+        vec[0] = 0.25f;
+        when(mlWorkerClient.embedText("mon pho"))
+            .thenReturn(new MlWorkerClient.EmbeddingResult(vec, "clip-ViT-B-32", 512));
+
+        SearchRepository.RawSearchRow row = new SearchRepository.RawSearchRow(
+            7L, 1L, ProviderType.LOCAL, "Anh", "pho-bo.jpg", "image/jpeg",
+            2048L, "D:/Anh/pho-bo.jpg", OffsetDateTime.now(), false, 0.8912, null
+        );
+        when(searchRepository.searchSemantic(1L, vec, "clip-ViT-B-32", null, null, null, 5))
+            .thenReturn(List.of(row));
+
+        SearchDtos.SearchResponse resp = searchService.search(
+            1L, "mon pho", "semantic", null, null, null, 5
+        );
+
+        assertEquals("semantic", resp.getMode());
+        assertEquals(1, resp.getTotal());
+        assertEquals("pho-bo.jpg", resp.getResults().get(0).getName());
+        assertEquals(0.891, resp.getResults().get(0).getScore());
+    }
+
+    @Test
+    void rejectsEmptyQueryAndPropagatesMlWorkerOutage() {
         assertThrows(UnifileException.class, () ->
             searchService.search(1L, "   ", "keyword", null, null, null, 10)
         );
+        when(mlWorkerClient.embedText("mon pho"))
+            .thenThrow(UnifileException.providerUnavailable("ML Worker offline"));
         UnifileException ex = assertThrows(UnifileException.class, () ->
             searchService.search(1L, "mon pho", "semantic", null, null, null, 10)
         );
-        assertEquals("UNSUPPORTED_OPERATION", ex.getErrorCode());
+        assertEquals("PROVIDER_UNAVAILABLE", ex.getErrorCode());
     }
 }

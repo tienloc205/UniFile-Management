@@ -1,5 +1,6 @@
 package com.unifile.core.service;
 
+import com.unifile.core.client.MlWorkerClient;
 import com.unifile.core.domain.enums.ProviderType;
 import com.unifile.core.dto.SearchDtos;
 import com.unifile.core.exception.UnifileException;
@@ -16,6 +17,7 @@ import java.util.List;
 public class SearchService {
 
     private final SearchRepository searchRepository;
+    private final MlWorkerClient mlWorkerClient;
 
     @Transactional(readOnly = true)
     public SearchDtos.SearchResponse search(
@@ -32,17 +34,22 @@ public class SearchService {
         }
 
         String effectiveMode = StringUtils.hasText(mode) ? mode.trim().toLowerCase() : "keyword";
-        if ("semantic".equals(effectiveMode)) {
-            throw UnifileException.unsupportedOperation("Tìm kiếm ngữ nghĩa hình ảnh (CLIP) sẽ được triển khai ở W4");
-        }
-        if (!"keyword".equals(effectiveMode)) {
+        int boundedLimit = Math.max(1, Math.min(limit, 100));
+        List<SearchRepository.RawSearchRow> rows;
+
+        if ("keyword".equals(effectiveMode)) {
+            rows = searchRepository.searchKeyword(
+                userId, query.trim(), provider, connectionId, types, boundedLimit
+            );
+        } else if ("semantic".equals(effectiveMode)) {
+            MlWorkerClient.EmbeddingResult queryEmbedding = mlWorkerClient.embedText(query.trim());
+            rows = searchRepository.searchSemantic(
+                userId, queryEmbedding.vector(), queryEmbedding.modelVersion(),
+                provider, connectionId, types, boundedLimit
+            );
+        } else {
             throw UnifileException.validationError("Chế độ tìm kiếm không hợp lệ: " + effectiveMode);
         }
-
-        int boundedLimit = Math.max(1, Math.min(limit, 100));
-        List<SearchRepository.RawSearchRow> rows = searchRepository.searchKeyword(
-            userId, query.trim(), provider, connectionId, types, boundedLimit
-        );
 
         List<SearchDtos.SearchResultItem> items = rows.stream()
             .map(row -> SearchDtos.SearchResultItem.builder()

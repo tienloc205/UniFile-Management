@@ -1,5 +1,6 @@
 package com.unifile.core.service;
 
+import com.unifile.core.client.MlWorkerClient;
 import com.unifile.core.connector.StorageConnector;
 import com.unifile.core.connector.StorageConnectorFactory;
 import com.unifile.core.domain.entity.ContentIndex;
@@ -13,6 +14,7 @@ import com.unifile.core.repository.ContentIndexRepository;
 import com.unifile.core.repository.FileRecordRepository;
 import com.unifile.core.repository.IndexErrorRepository;
 import com.unifile.core.repository.SyncJobRepository;
+import com.unifile.core.repository.VectorIndexRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
@@ -30,12 +32,16 @@ import java.util.*;
 @Slf4j
 public class SyncJobWorker {
 
+    private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
+
     private final SyncJobRepository syncJobRepository;
     private final FileRecordRepository fileRecordRepository;
     private final ContentIndexRepository contentIndexRepository;
     private final IndexErrorRepository indexErrorRepository;
+    private final VectorIndexRepository vectorIndexRepository;
     private final StorageConnectorFactory connectorFactory;
     private final TextExtractor textExtractor;
+    private final MlWorkerClient mlWorkerClient;
     private final TransactionTemplate transactionTemplate;
 
     @Async("indexingExecutor")
@@ -156,21 +162,19 @@ public class SyncJobWorker {
         if (savedRecord == null || Boolean.TRUE.equals(savedRecord.getIsDirectory())) {
             return false;
         }
-        if (!textExtractor.isSupported(savedRecord.getName(), savedRecord.getMimeType())) {
+        if (textExtractor.isSupported(savedRecord.getName(), savedRecord.getMimeType())) {
+            return indexText(connection, connector, savedRecord);
+        }
+        if (isSupportedImage(savedRecord.getName(), savedRecord.getMimeType())) {
+            return indexImageEmbedding(connection, connector, savedRecord);
+        }
+        return false;
+    }
+
+    private boolean indexText(ProviderConnection connection, StorageConnector connector, FileRecord savedRecord) throws Exception {
+        if (isIndexUpToDate(savedRecord.getId(), IndexKind.TEXT, savedRecord.getModifiedAt())) {
             return false;
         }
-
-        // Bỏ qua trích xuất nếu đã có index TEXT mới hơn hoặc trùng thời gian sửa đổi
-        Optional<ContentIndex> existingIdx = contentIndexRepository.findByFileRecordIdAndIndexKind(
-            savedRecord.getId(), IndexKind.TEXT
-        );
-        if (existingIdx.isPresent()
-            && savedRecord.getModifiedAt() != null
-            && existingIdx.get().getIndexedAt() != null
-            && !savedRecord.getModifiedAt().isAfter(existingIdx.get().getIndexedAt())) {
-            return false;
-        }
-
         Resource resource = connector.getFileContent(connection, savedRecord);
         String extractedText;
         try (InputStream is = resource.getInputStream()) {
@@ -189,6 +193,52 @@ public class SyncJobWorker {
             contentIndexRepository.save(index);
         });
         return true;
+    }
+
+    private boolean indexImageEmbedding(ProviderConnection connection, StorageConnector connector, FileRecord savedRecord) throws Exception {
+        if (isIndexUpToDate(savedRecord.getId(), IndexKind.IMAGE_EMBEDDING, savedRecord.getModifiedAt())) {
+            return false;
+        }
+        Resource resource = connector.getFileContent(connection, savedRecord);
+        byte[] imageBytes;
+        try (InputStream is = resource.getInputStream()) {
+            imageBytes = is.readAllBytes();
+        }
+        MlWorkerClient.EmbeddingResult result = mlWorkerClient.embedImage(
+            imageBytes, savedRecord.getName(), savedRecord.getMimeType()
+        );
+        transactionTemplate.executeWithoutResult(status ->
+            vectorIndexRepository.upsertImageEmbedding(
+                savedRecord.getId(), result.vector(), result.modelVersion(), result.dimension()
+            )
+        );
+        return true;
+    }
+
+    private boolean isIndexUpToDate(Long fileId, IndexKind kind, OffsetDateTime modifiedAt) {
+        Optional<ContentIndex> existingIdx = contentIndexRepository.findByFileRecordIdAndIndexKind(fileId, kind);
+        return existingIdx.isPresent()
+            && modifiedAt != null
+            && existingIdx.get().getIndexedAt() != null
+            && !modifiedAt.isAfter(existingIdx.get().getIndexedAt());
+    }
+
+    private boolean isSupportedImage(String fileName, String mimeType) {
+        if (StringUtils.hasText(mimeType)) {
+            String lower = mimeType.toLowerCase();
+            if (lower.equals("image/jpeg") || lower.equals("image/jpg")
+                || lower.equals("image/png") || lower.equals("image/webp")) {
+                return true;
+            }
+        }
+        if (!StringUtils.hasText(fileName)) {
+            return false;
+        }
+        int dot = fileName.lastIndexOf('.');
+        if (dot < 0 || dot == fileName.length() - 1) {
+            return false;
+        }
+        return IMAGE_EXTENSIONS.contains(fileName.substring(dot + 1).toLowerCase());
     }
 
     private FileRecord upsertFileRecord(ProviderConnection connection, FileRecord scanned) {
