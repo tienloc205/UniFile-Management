@@ -99,14 +99,7 @@ async def read_file(file_id: int, max_chars: int = 10000) -> Dict[str, Any]:
     max_chars = min(max_chars, 50000)
     logger.info(f"MCP read_file: file_id={file_id}, max_chars={max_chars}")
     try:
-        content_bytes = await core_client.download_file(file_id=file_id)
-        # Decode UTF-8 văn bản
-        text = content_bytes.decode("utf-8", errors="replace")[:max_chars]
-        return {
-            "file_id": file_id,
-            "content": text,
-            "truncated": len(content_bytes) > max_chars
-        }
+        return await core_client.get_file_text(file_id=file_id, max_chars=max_chars)
     except Exception as e:
         logger.error(f"Lỗi khi đọc file_id={file_id}: {e}")
         return {"error": "CANNOT_READ_FILE", "message": str(e)}
