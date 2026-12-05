@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     mcp_port: int = 8090
     mcp_host: str = "0.0.0.0"
     timeout_seconds: float = 30.0
+    api_token: str = ""
 
     class Config:
         env_file = ".env"

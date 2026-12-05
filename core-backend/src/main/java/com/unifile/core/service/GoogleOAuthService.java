@@ -49,19 +49,27 @@ public class GoogleOAuthService {
     }
 
     public String buildAuthorizationUrl() {
+        return buildAuthorizationUrl(null);
+    }
+
+    public String buildAuthorizationUrl(String state) {
         if (!isConfigured()) {
             throw UnifileException.validationError(
                 "Chưa cấu hình Google OAuth. Vui lòng thêm GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET vào file .env hoặc biến môi trường."
             );
         }
 
-        return GoogleDriveConstants.GOOGLE_AUTH_URL + "?"
+        String url = GoogleDriveConstants.GOOGLE_AUTH_URL + "?"
             + "client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8)
             + "&redirect_uri=" + URLEncoder.encode(redirectUri, StandardCharsets.UTF_8)
             + "&response_type=code"
             + "&scope=" + URLEncoder.encode(GoogleDriveConstants.GOOGLE_DRIVE_SCOPE, StandardCharsets.UTF_8)
             + "&access_type=offline"
             + "&prompt=consent";
+        if (StringUtils.hasText(state)) {
+            url += "&state=" + URLEncoder.encode(state, StandardCharsets.UTF_8);
+        }
+        return url;
     }
 
     public Map<String, Object> exchangeCodeForTokens(String code) {
@@ -108,8 +116,10 @@ public class GoogleOAuthService {
 
             JsonNode root = objectMapper.readTree(response);
             Map<String, String> info = new HashMap<>();
+            info.put("sub", root.path("sub").asText(""));
             info.put("email", root.path("email").asText(""));
             info.put("name", root.path("name").asText(""));
+            info.put("picture", root.path("picture").asText(""));
             return info;
         } catch (Exception e) {
             log.warn("Không thể lấy Google UserInfo, dùng giá trị mặc định: {}", e.getMessage());

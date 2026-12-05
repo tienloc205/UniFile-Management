@@ -2,6 +2,7 @@ package com.unifile.core.controller;
 
 import com.unifile.core.dto.SyncDtos;
 import com.unifile.core.service.SyncService;
+import com.unifile.core.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,9 +20,10 @@ import java.util.List;
 public class SyncController {
 
     private final SyncService syncService;
+    private final UserService userService;
 
     private Long getCurrentUserId() {
-        return 1L;
+        return userService.getCurrentUserId();
     }
 
     @PostMapping("/providers/{connectionId}/sync")

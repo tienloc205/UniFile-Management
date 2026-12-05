@@ -28,6 +28,16 @@ public class User {
     @Column(name = "display_name")
     private String displayName;
 
+    @Column(name = "password_hash")
+    private String passwordHash;
+
+    @Column(name = "avatar_url")
+    private String avatarUrl;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private String role = "USER";
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;

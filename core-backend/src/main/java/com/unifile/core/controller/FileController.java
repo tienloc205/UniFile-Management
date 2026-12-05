@@ -2,6 +2,7 @@ package com.unifile.core.controller;
 
 import com.unifile.core.dto.FileDtos;
 import com.unifile.core.service.FileService;
+import com.unifile.core.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -23,10 +24,10 @@ import java.util.List;
 public class FileController {
 
     private final FileService fileService;
+    private final UserService userService;
 
-    // Trong MVP dùng demo user_id = 1L
     private Long getCurrentUserId() {
-        return 1L;
+        return userService.getCurrentUserId();
     }
 
     @GetMapping

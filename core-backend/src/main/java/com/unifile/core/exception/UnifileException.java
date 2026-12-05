@@ -22,6 +22,10 @@ public class UnifileException extends RuntimeException {
         return new UnifileException("FILE_NOT_FOUND", message, HttpStatus.NOT_FOUND);
     }
 
+    public static UnifileException unauthorized(String message) {
+        return new UnifileException("UNAUTHENTICATED", message, HttpStatus.UNAUTHORIZED);
+    }
+
     public static UnifileException accessDenied(String message) {
         return new UnifileException("ACCESS_DENIED", message, HttpStatus.FORBIDDEN);
     }

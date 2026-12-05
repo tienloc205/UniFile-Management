@@ -66,6 +66,8 @@ app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
   security:
     credentials-key: ${CREDENTIALS_KEY:}
+    jwt-secret: ${JWT_SECRET:unifile-dev-jwt-secret-change-in-production-min-32-chars}
+    jwt-expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}
   sync:
     schedule-enabled: ${SYNC_SCHEDULE_ENABLED:true}
     schedule-delay-ms: ${SYNC_SCHEDULE_DELAY_MS:1800000}

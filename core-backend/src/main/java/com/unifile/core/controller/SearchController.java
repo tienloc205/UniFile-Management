@@ -3,6 +3,7 @@ package com.unifile.core.controller;
 import com.unifile.core.domain.enums.ProviderType;
 import com.unifile.core.dto.SearchDtos;
 import com.unifile.core.service.SearchService;
+import com.unifile.core.service.UserService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,9 +21,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class SearchController {
 
     private final SearchService searchService;
+    private final UserService userService;
 
     private Long getCurrentUserId() {
-        return 1L;
+        return userService.getCurrentUserId();
     }
 
     @GetMapping
