@@ -12,6 +12,7 @@ import com.unifile.core.repository.ProviderConnectionRepository;
 import com.unifile.core.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,8 +28,18 @@ public class ProviderService {
     private final StorageConnectorFactory connectorFactory;
     private final CredentialCipher credentialCipher;
 
+    @Value("${storage.local.enabled:true}")
+    private boolean localStorageEnabled = true;
+
+    public boolean isLocalStorageEnabled() {
+        return localStorageEnabled;
+    }
+
     @Transactional
     public ProviderDtos.ProviderResponse registerLocalProvider(Long userId, ProviderDtos.RegisterLocalProviderRequest request) {
+        if (!localStorageEnabled) {
+            throw UnifileException.unsupportedOperation("Local Storage đã bị tắt trên máy chủ này (chế độ Cloud-only).");
+        }
         User user = getOrCreateDemoUser(userId);
 
         StorageConnector connector = connectorFactory.getConnector(ProviderType.LOCAL);

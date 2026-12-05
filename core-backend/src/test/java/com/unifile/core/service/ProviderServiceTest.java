@@ -7,6 +7,7 @@ import com.unifile.core.domain.entity.User;
 import com.unifile.core.domain.enums.ProviderStatus;
 import com.unifile.core.domain.enums.ProviderType;
 import com.unifile.core.dto.ProviderDtos;
+import com.unifile.core.exception.UnifileException;
 import com.unifile.core.repository.ProviderConnectionRepository;
 import com.unifile.core.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 import java.util.Map;
@@ -93,5 +96,22 @@ class ProviderServiceTest {
                 && !c.getCredentialsRef().contains("tok-123")
                 && cipher.decrypt(c.getCredentialsRef()).contains("tok-123")
         ));
+    }
+
+    @Test
+    void registerLocalThrowsUnsupportedWhenLocalDisabled() {
+        ReflectionTestUtils.setField(providerService, "localStorageEnabled", false);
+        assertFalse(providerService.isLocalStorageEnabled());
+
+        ProviderDtos.RegisterLocalProviderRequest req = ProviderDtos.RegisterLocalProviderRequest.builder()
+            .displayName("Local")
+            .rootPath("D:/DACN")
+            .build();
+
+        UnifileException ex = assertThrows(UnifileException.class,
+            () -> providerService.registerLocalProvider(1L, req));
+        assertEquals(HttpStatus.NOT_IMPLEMENTED, ex.getHttpStatus());
+        assertEquals("UNSUPPORTED_OPERATION", ex.getErrorCode());
+        verifyNoInteractions(connectorFactory);
     }
 }

@@ -11,6 +11,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.List;
 
@@ -42,6 +43,23 @@ class SyncSchedulerTest {
         assertDoesNotThrow(() -> scheduler.syncAllActiveProviders());
 
         verify(syncService).startSync(1L, 10L);
+        verify(syncService).startSync(1L, 20L);
+    }
+
+    @Test
+    void skipsLocalProvidersWhenLocalDisabled() {
+        ReflectionTestUtils.setField(scheduler, "localStorageEnabled", false);
+        User u = User.builder().id(1L).email("demo@unifile.local").build();
+        ProviderConnection localConn = ProviderConnection.builder()
+            .id(10L).user(u).providerType(ProviderType.LOCAL).status(ProviderStatus.ACTIVE).build();
+        ProviderConnection driveConn = ProviderConnection.builder()
+            .id(20L).user(u).providerType(ProviderType.GOOGLE_DRIVE).status(ProviderStatus.ACTIVE).build();
+
+        when(connectionRepository.findByStatus(ProviderStatus.ACTIVE)).thenReturn(List.of(localConn, driveConn));
+
+        assertDoesNotThrow(() -> scheduler.syncAllActiveProviders());
+
+        verify(syncService, never()).startSync(1L, 10L);
         verify(syncService).startSync(1L, 20L);
     }
 }

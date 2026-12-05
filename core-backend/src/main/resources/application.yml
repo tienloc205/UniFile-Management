@@ -60,6 +60,7 @@ ml:
 
 storage:
   local:
+    enabled: ${LOCAL_STORAGE_ENABLED:true}
     allowlist: ${LOCAL_STORAGE_ALLOWLIST:D:/,C:/Users,/data/local-storage}
 
 app:

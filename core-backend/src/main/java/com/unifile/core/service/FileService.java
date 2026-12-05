@@ -4,12 +4,14 @@ import com.unifile.core.connector.StorageConnector;
 import com.unifile.core.connector.StorageConnectorFactory;
 import com.unifile.core.domain.entity.FileRecord;
 import com.unifile.core.domain.entity.ProviderConnection;
+import com.unifile.core.domain.enums.ProviderType;
 import com.unifile.core.dto.FileDtos;
 import com.unifile.core.exception.UnifileException;
 import com.unifile.core.repository.FileRecordRepository;
 import com.unifile.core.repository.ProviderConnectionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,10 +37,14 @@ public class FileService {
     private final ContentIndexRepository contentIndexRepository;
     private final TextExtractor textExtractor;
 
+    @Value("${storage.local.enabled:true}")
+    private boolean localStorageEnabled = true;
+
     @Transactional
     public List<FileDtos.FileItemResponse> listFiles(Long userId, Long connectionId, String parentFolderId) {
         ProviderConnection conn = connectionRepository.findByIdAndUserId(connectionId, userId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
+        ensureProviderEnabled(conn);
 
         StorageConnector connector = connectorFactory.getConnector(conn.getProviderType());
         List<FileRecord> scannedFiles = connector.getListFiles(conn, parentFolderId);
@@ -122,6 +128,7 @@ public class FileService {
     public FileDtos.FileItemResponse uploadFile(Long userId, Long connectionId, String parentFolderId, MultipartFile multipartFile) {
         ProviderConnection conn = connectionRepository.findByIdAndUserId(connectionId, userId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
+        ensureProviderEnabled(conn);
 
         StorageConnector connector = connectorFactory.getConnector(conn.getProviderType());
         FileRecord uploadedRecord = connector.uploadFile(conn, parentFolderId, multipartFile);
@@ -182,8 +189,15 @@ public class FileService {
         if (!file.getConnection().getUser().getId().equals(userId)) {
             throw UnifileException.accessDenied("Bạn không có quyền truy cập file này");
         }
+        ensureProviderEnabled(file.getConnection());
 
         return file;
+    }
+
+    private void ensureProviderEnabled(ProviderConnection conn) {
+        if (!localStorageEnabled && conn.getProviderType() == ProviderType.LOCAL) {
+            throw UnifileException.unsupportedOperation("Local Storage đã bị tắt trên máy chủ này (chế độ Cloud-only).");
+        }
     }
 
     private FileDtos.FileItemResponse mapToDto(FileRecord entity) {
