@@ -65,7 +65,7 @@ public class SearchRepository {
             FROM file_record f
             JOIN provider_connection c ON c.id = f.connection_id
             LEFT JOIN content_index ci ON ci.file_id = f.id AND ci.index_kind = 'TEXT'
-            WHERE c.user_id = ?
+            WHERE (c.user_id = ? OR EXISTS (SELECT 1 FROM connection_member cm WHERE cm.connection_id = c.id AND cm.user_id = ?))
               AND c.status = 'ACTIVE'
               AND f.deleted = false
               AND (
@@ -78,6 +78,7 @@ public class SearchRepository {
         params.add(likePattern);
         params.add(query);
         params.add(likePattern);
+        params.add(userId);
         params.add(userId);
         params.add(likePattern);
         params.add(query);
@@ -121,13 +122,14 @@ public class SearchRepository {
             FROM file_record f
             JOIN provider_connection c ON c.id = f.connection_id
             JOIN content_index ci ON ci.file_id = f.id AND ci.index_kind = 'IMAGE_EMBEDDING'
-            WHERE c.user_id = ?
+            WHERE (c.user_id = ? OR EXISTS (SELECT 1 FROM connection_member cm WHERE cm.connection_id = c.id AND cm.user_id = ?))
               AND c.status = 'ACTIVE'
               AND f.deleted = false
               AND ci.embedding IS NOT NULL
             """);
 
         params.add(vectorLiteral);
+        params.add(userId);
         params.add(userId);
 
         if (StringUtils.hasText(modelVersion)) {

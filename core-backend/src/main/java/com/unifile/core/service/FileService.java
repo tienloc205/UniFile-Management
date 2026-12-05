@@ -2,10 +2,16 @@ package com.unifile.core.service;
 
 import com.unifile.core.connector.StorageConnector;
 import com.unifile.core.connector.StorageConnectorFactory;
+import com.unifile.core.domain.entity.ConnectionMember;
+import com.unifile.core.domain.entity.ContentIndex;
 import com.unifile.core.domain.entity.FileRecord;
 import com.unifile.core.domain.entity.ProviderConnection;
+import com.unifile.core.domain.enums.ConnectionRole;
+import com.unifile.core.domain.enums.IndexKind;
 import com.unifile.core.dto.FileDtos;
 import com.unifile.core.exception.UnifileException;
+import com.unifile.core.repository.ConnectionMemberRepository;
+import com.unifile.core.repository.ContentIndexRepository;
 import com.unifile.core.repository.FileRecordRepository;
 import com.unifile.core.repository.ProviderConnectionRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,10 +21,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-
-import com.unifile.core.domain.entity.ContentIndex;
-import com.unifile.core.domain.enums.IndexKind;
-import com.unifile.core.repository.ContentIndexRepository;
 
 import java.io.InputStream;
 import java.util.List;
@@ -31,13 +33,14 @@ public class FileService {
 
     private final FileRecordRepository fileRecordRepository;
     private final ProviderConnectionRepository connectionRepository;
+    private final ConnectionMemberRepository memberRepository;
     private final StorageConnectorFactory connectorFactory;
     private final ContentIndexRepository contentIndexRepository;
     private final TextExtractor textExtractor;
 
     @Transactional
     public List<FileDtos.FileItemResponse> listFiles(Long userId, Long connectionId, String parentFolderId) {
-        ProviderConnection conn = connectionRepository.findByIdAndUserId(connectionId, userId)
+        ProviderConnection conn = connectionRepository.findAccessibleByIdAndUserId(connectionId, userId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
 
         StorageConnector connector = connectorFactory.getConnector(conn.getProviderType());
@@ -120,8 +123,9 @@ public class FileService {
 
     @Transactional
     public FileDtos.FileItemResponse uploadFile(Long userId, Long connectionId, String parentFolderId, MultipartFile multipartFile) {
-        ProviderConnection conn = connectionRepository.findByIdAndUserId(connectionId, userId)
+        ProviderConnection conn = connectionRepository.findAccessibleByIdAndUserId(connectionId, userId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
+        requireEditRole(userId, conn);
 
         StorageConnector connector = connectorFactory.getConnector(conn.getProviderType());
         FileRecord uploadedRecord = connector.uploadFile(conn, parentFolderId, multipartFile);
@@ -147,6 +151,7 @@ public class FileService {
         }
 
         FileRecord file = getFileAndCheckAccess(userId, fileId);
+        requireEditRole(userId, file.getConnection());
         StorageConnector connector = connectorFactory.getConnector(file.getConnection().getProviderType());
 
         FileRecord updated = connector.renameFile(file.getConnection(), file, newName);
@@ -163,6 +168,7 @@ public class FileService {
         }
 
         FileRecord file = getFileAndCheckAccess(userId, fileId);
+        requireEditRole(userId, file.getConnection());
         StorageConnector connector = connectorFactory.getConnector(file.getConnection().getProviderType());
 
         // Xóa vật lý hoặc move to trash tại connector
@@ -179,11 +185,23 @@ public class FileService {
         FileRecord file = fileRecordRepository.findById(fileId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy file: " + fileId));
 
-        if (!file.getConnection().getUser().getId().equals(userId)) {
-            throw UnifileException.accessDenied("Bạn không có quyền truy cập file này");
-        }
-
+        resolveRole(userId, file.getConnection());
         return file;
+    }
+
+    private ConnectionRole resolveRole(Long userId, ProviderConnection conn) {
+        if (conn.getUser() != null && conn.getUser().getId().equals(userId)) {
+            return ConnectionRole.OWNER;
+        }
+        return memberRepository.findByConnectionIdAndUserId(conn.getId(), userId)
+            .map(ConnectionMember::getRole)
+            .orElseThrow(() -> UnifileException.accessDenied("Bạn không có quyền truy cập file này"));
+    }
+
+    private void requireEditRole(Long userId, ProviderConnection conn) {
+        if (!resolveRole(userId, conn).canEdit()) {
+            throw UnifileException.accessDenied("Tài khoản VIEWER chỉ có quyền xem, không thể chỉnh sửa hoặc xóa");
+        }
     }
 
     private FileDtos.FileItemResponse mapToDto(FileRecord entity) {

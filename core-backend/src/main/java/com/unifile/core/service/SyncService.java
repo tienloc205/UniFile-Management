@@ -1,12 +1,15 @@
 package com.unifile.core.service;
 
+import com.unifile.core.domain.entity.ConnectionMember;
 import com.unifile.core.domain.entity.IndexError;
 import com.unifile.core.domain.entity.ProviderConnection;
 import com.unifile.core.domain.entity.SyncJob;
+import com.unifile.core.domain.enums.ConnectionRole;
 import com.unifile.core.domain.enums.ProviderStatus;
 import com.unifile.core.domain.enums.SyncJobStatus;
 import com.unifile.core.dto.SyncDtos;
 import com.unifile.core.exception.UnifileException;
+import com.unifile.core.repository.ConnectionMemberRepository;
 import com.unifile.core.repository.IndexErrorRepository;
 import com.unifile.core.repository.ProviderConnectionRepository;
 import com.unifile.core.repository.SyncJobRepository;
@@ -24,12 +27,17 @@ public class SyncService {
     private final SyncJobRepository syncJobRepository;
     private final IndexErrorRepository indexErrorRepository;
     private final ProviderConnectionRepository connectionRepository;
+    private final ConnectionMemberRepository memberRepository;
     private final SyncJobWorker syncJobWorker;
 
     @Transactional
     public SyncDtos.SyncJobResponse startSync(Long userId, Long connectionId) {
-        ProviderConnection conn = connectionRepository.findByIdAndUserId(connectionId, userId)
+        ProviderConnection conn = connectionRepository.findAccessibleByIdAndUserId(connectionId, userId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
+
+        if (!resolveRole(userId, conn).canEdit()) {
+            throw UnifileException.accessDenied("Tài khoản VIEWER không có quyền khởi chạy đồng bộ");
+        }
 
         if (conn.getStatus() != ProviderStatus.ACTIVE) {
             throw UnifileException.validationError("Nguồn lưu trữ chưa kích hoạt hoặc đã ngắt kết nối");
@@ -57,9 +65,7 @@ public class SyncService {
         SyncJob job = syncJobRepository.findById(jobId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy sync job: " + jobId));
 
-        if (!job.getConnection().getUser().getId().equals(userId)) {
-            throw UnifileException.accessDenied("Bạn không có quyền xem sync job này");
-        }
+        resolveRole(userId, job.getConnection());
 
         List<IndexError> errors = indexErrorRepository.findBySyncJobIdOrderByCreatedAtAsc(jobId);
         return mapToDto(job, errors);
@@ -67,7 +73,7 @@ public class SyncService {
 
     @Transactional(readOnly = true)
     public List<SyncDtos.SyncJobResponse> listJobsByConnection(Long userId, Long connectionId) {
-        connectionRepository.findByIdAndUserId(connectionId, userId)
+        connectionRepository.findAccessibleByIdAndUserId(connectionId, userId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
 
         return syncJobRepository.findByConnectionIdOrderByCreatedAtDesc(connectionId, PageRequest.of(0, 20))
@@ -102,5 +108,14 @@ public class SyncService {
             .errorMessage(err.getErrorMessage())
             .createdAt(err.getCreatedAt())
             .build();
+    }
+
+    private ConnectionRole resolveRole(Long userId, ProviderConnection conn) {
+        if (conn.getUser() != null && conn.getUser().getId().equals(userId)) {
+            return ConnectionRole.OWNER;
+        }
+        return memberRepository.findByConnectionIdAndUserId(conn.getId(), userId)
+            .map(ConnectionMember::getRole)
+            .orElseThrow(() -> UnifileException.accessDenied("Bạn không có quyền truy cập sync job này"));
     }
 }

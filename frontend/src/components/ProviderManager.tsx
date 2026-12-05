@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import type { ProviderConnection } from '../types';
 import { api } from '../services/api';
 import { formatDate } from '../utils/formatters';
+import { ShareConnectionModal } from './ShareConnectionModal';
 import { 
   HardDrive, 
   Cloud, 
@@ -12,7 +13,8 @@ import {
   AlertCircle,
   ExternalLink,
   ShieldCheck,
-  Info
+  Info,
+  Users
 } from 'lucide-react';
 
 interface Props {
@@ -35,6 +37,7 @@ export const ProviderManager: React.FC<Props> = ({
   const [disconnectingId, setDisconnectingId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [shareTarget, setShareTarget] = useState<ProviderConnection | null>(null);
 
   const handleConnectGoogle = async () => {
     try {
@@ -215,10 +218,23 @@ export const ProviderManager: React.FC<Props> = ({
                             }`}>
                               {p.status}
                             </span>
+                            {p.myRole && (
+                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                                p.myRole === 'OWNER'
+                                  ? 'bg-indigo-100 text-indigo-700'
+                                  : p.myRole === 'EDITOR'
+                                  ? 'bg-sky-100 text-sky-700'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}>
+                                {p.myRole}
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs text-slate-500 mt-1">
                             {p.rootPath && <span className="font-mono text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded mr-2 font-medium">{p.rootPath}</span>}
-                            Mã kết nối (ID): <span className="font-mono text-slate-700 font-semibold">{p.id}</span> • Tạo lúc: {formatDate(p.createdAt)}
+                            Mã kết nối (ID): <span className="font-mono text-slate-700 font-semibold">{p.id}</span>
+                            {p.ownerEmail && p.myRole !== 'OWNER' && <> • Chủ sở hữu: <span className="font-medium text-slate-700">{p.ownerEmail}</span></>}
+                            {' '}• Tạo lúc: {formatDate(p.createdAt)}
                           </p>
                         </div>
                       </div>
@@ -232,14 +248,25 @@ export const ProviderManager: React.FC<Props> = ({
                           <ExternalLink className="w-3.5 h-3.5" />
                           Duyệt tệp
                         </button>
-                        <button
-                          onClick={() => handleDisconnect(p.id)}
-                          disabled={disconnectingId === p.id}
-                          className="inline-flex items-center p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                          title="Ngắt kết nối"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {(!p.myRole || p.myRole === 'OWNER') && (
+                          <>
+                            <button
+                              onClick={() => setShareTarget(p)}
+                              className="inline-flex items-center p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                              title="Chia sẻ cho thành viên khác"
+                            >
+                              <Users className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => handleDisconnect(p.id)}
+                              disabled={disconnectingId === p.id}
+                              className="inline-flex items-center p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                              title="Ngắt kết nối"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </div>
 
@@ -377,6 +404,8 @@ export const ProviderManager: React.FC<Props> = ({
         </div>
 
       </div>
+
+      <ShareConnectionModal provider={shareTarget} onClose={() => setShareTarget(null)} />
     </div>
   );
 };

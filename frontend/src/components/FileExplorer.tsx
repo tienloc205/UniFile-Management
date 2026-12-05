@@ -59,6 +59,8 @@ export const FileExplorer: React.FC<Props> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const currentFolderId = breadcrumbs[breadcrumbs.length - 1].id;
+  const selectedProvider = providers.find((p) => p.id === selectedProviderId);
+  const canEdit = !selectedProvider?.myRole || selectedProvider.myRole !== 'VIEWER';
 
   // Tải danh sách file khi đổi provider hoặc đổi thư mục
   const loadFiles = async () => {
@@ -244,14 +246,16 @@ export const FileExplorer: React.FC<Props> = ({
             onChange={handleFileChange}
             className="hidden"
           />
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            disabled={!selectedProviderId || uploading}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition disabled:opacity-50"
-          >
-            <Upload className={`w-3.5 h-3.5 ${uploading ? 'animate-bounce' : ''}`} />
-            {uploading ? 'Đang tải lên...' : 'Tải tệp lên'}
-          </button>
+          {canEdit && (
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!selectedProviderId || uploading}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition disabled:opacity-50"
+            >
+              <Upload className={`w-3.5 h-3.5 ${uploading ? 'animate-bounce' : ''}`} />
+              {uploading ? 'Đang tải lên...' : 'Tải tệp lên'}
+            </button>
+          )}
 
           <button
             onClick={loadFiles}
@@ -357,29 +361,32 @@ export const FileExplorer: React.FC<Props> = ({
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         {!file.isDirectory && (
-                          <a
-                            href={api.getDownloadUrl(file.id)}
-                            download={file.name}
+                          <button
+                            onClick={() => api.downloadFile(file.id, file.name)}
                             className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
                             title="Tải xuống tệp"
                           >
                             <Download className="w-4 h-4" />
-                          </a>
+                          </button>
                         )}
-                        <button
-                          onClick={() => openRenameModal(file)}
-                          className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition"
-                          title="Đổi tên"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => openDeleteModal(file)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
-                          title="Xóa tệp"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                        {canEdit && (
+                          <>
+                            <button
+                              onClick={() => openRenameModal(file)}
+                              className="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition"
+                              title="Đổi tên"
+                            >
+                              <Edit2 className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => openDeleteModal(file)}
+                              className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                              title="Xóa tệp"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

@@ -1,8 +1,10 @@
 package com.unifile.core.dto;
 
+import com.unifile.core.domain.enums.ConnectionRole;
 import com.unifile.core.domain.enums.ProviderStatus;
 import com.unifile.core.domain.enums.ProviderType;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -54,10 +56,51 @@ public class ProviderDtos {
         @Schema(description = "Các tính năng provider hỗ trợ")
         private Map<String, Object> capabilities;
 
+        @Schema(description = "Vai trò của người dùng hiện tại trên kết nối này", example = "OWNER")
+        private ConnectionRole myRole;
+
+        @Schema(description = "Email chủ sở hữu kết nối", example = "owner@gmail.com")
+        private String ownerEmail;
+
         @Schema(description = "Thời gian tạo")
         private OffsetDateTime createdAt;
 
         @Schema(description = "Thời gian cập nhật")
         private OffsetDateTime updatedAt;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class AddMemberRequest {
+        @NotBlank(message = "Email thành viên không được để trống")
+        @Email(message = "Email không hợp lệ")
+        private String email;
+
+        @NotNull(message = "Vai trò không được để trống")
+        private ConnectionRole role;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class UpdateMemberRoleRequest {
+        @NotNull(message = "Vai trò không được để trống")
+        private ConnectionRole role;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ConnectionMemberResponse {
+        private Long id;
+        private Long userId;
+        private String email;
+        private String displayName;
+        private ConnectionRole role;
+        private OffsetDateTime createdAt;
     }
 }

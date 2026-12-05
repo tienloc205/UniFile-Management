@@ -2,6 +2,17 @@ export type ProviderType = 'LOCAL' | 'GOOGLE_DRIVE' | 'ONEDRIVE';
 
 export type ProviderStatus = 'CONNECTED' | 'DISCONNECTED' | 'ERROR';
 
+export type ConnectionRole = 'OWNER' | 'EDITOR' | 'VIEWER';
+
+export interface ConnectionMember {
+  id: number;
+  userId: number;
+  email: string;
+  displayName?: string;
+  role: ConnectionRole;
+  createdAt: string;
+}
+
 export interface ProviderCapabilities {
   canRead?: boolean;
   canWrite?: boolean;
@@ -20,6 +31,8 @@ export interface ProviderConnection {
   rootPath?: string;
   status: ProviderStatus;
   capabilities: ProviderCapabilities;
+  myRole?: ConnectionRole;
+  ownerEmail?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -42,6 +55,30 @@ export interface FileItem {
   modifiedAt?: string | null;
   isDirectory: boolean;
   deleted: boolean;
+}
+
+export interface AuthUser {
+  id: number;
+  email: string;
+  displayName?: string;
+  avatarUrl?: string;
+  role: string;
+}
+
+export interface AuthResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  user: AuthUser;
+}
+
+export interface ApiTokenItem {
+  id: number;
+  name: string;
+  rawToken?: string;
+  expiresAt?: string;
+  lastUsedAt?: string;
+  createdAt: string;
 }
 
 export interface ApiError {
