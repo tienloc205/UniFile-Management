@@ -38,6 +38,15 @@ public class ProviderController {
         return 1L;
     }
 
+    @GetMapping("/capabilities")
+    @Operation(summary = "Lấy cấu hình khả năng hỗ trợ nguồn lưu trữ của hệ thống")
+    public ResponseEntity<Map<String, Object>> getSystemCapabilities() {
+        return ResponseEntity.ok(Map.of(
+            "localEnabled", providerService.isLocalStorageEnabled(),
+            "googleDriveEnabled", true
+        ));
+    }
+
     @GetMapping
     @Operation(summary = "Liệt kê danh sách các nguồn lưu trữ đã kết nối")
     public ResponseEntity<List<ProviderDtos.ProviderResponse>> listProviders() {

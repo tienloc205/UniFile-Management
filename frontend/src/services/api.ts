@@ -1,4 +1,4 @@
-import type { ProviderConnection, RegisterLocalRequest, FileItem, ApiError } from '../types';
+import type { ProviderConnection, RegisterLocalRequest, FileItem, ApiError, SystemCapabilities } from '../types';
 
 const BASE_URL = '/api/v1';
 
@@ -32,6 +32,11 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 export const api = {
   // Provider APIs
+  async getProviderCapabilities(): Promise<SystemCapabilities> {
+    const res = await fetch(`${BASE_URL}/providers/capabilities`);
+    return handleResponse<SystemCapabilities>(res);
+  },
+
   async listProviders(): Promise<ProviderConnection[]> {
     const res = await fetch(`${BASE_URL}/providers`);
     return handleResponse<ProviderConnection[]>(res);

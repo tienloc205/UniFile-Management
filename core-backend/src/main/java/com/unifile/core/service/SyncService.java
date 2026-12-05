@@ -4,6 +4,7 @@ import com.unifile.core.domain.entity.IndexError;
 import com.unifile.core.domain.entity.ProviderConnection;
 import com.unifile.core.domain.entity.SyncJob;
 import com.unifile.core.domain.enums.ProviderStatus;
+import com.unifile.core.domain.enums.ProviderType;
 import com.unifile.core.domain.enums.SyncJobStatus;
 import com.unifile.core.dto.SyncDtos;
 import com.unifile.core.exception.UnifileException;
@@ -11,6 +12,7 @@ import com.unifile.core.repository.IndexErrorRepository;
 import com.unifile.core.repository.ProviderConnectionRepository;
 import com.unifile.core.repository.SyncJobRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,10 +28,17 @@ public class SyncService {
     private final ProviderConnectionRepository connectionRepository;
     private final SyncJobWorker syncJobWorker;
 
+    @Value("${storage.local.enabled:true}")
+    private boolean localStorageEnabled = true;
+
     @Transactional
     public SyncDtos.SyncJobResponse startSync(Long userId, Long connectionId) {
         ProviderConnection conn = connectionRepository.findByIdAndUserId(connectionId, userId)
             .orElseThrow(() -> UnifileException.notFound("Không tìm thấy kết nối provider: " + connectionId));
+
+        if (!localStorageEnabled && conn.getProviderType() == ProviderType.LOCAL) {
+            throw UnifileException.unsupportedOperation("Local Storage đã bị tắt trên máy chủ này (chế độ Cloud-only).");
+        }
 
         if (conn.getStatus() != ProviderStatus.ACTIVE) {
             throw UnifileException.validationError("Nguồn lưu trữ chưa kích hoạt hoặc đã ngắt kết nối");

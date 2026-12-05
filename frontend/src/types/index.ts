@@ -44,6 +44,11 @@ export interface FileItem {
   deleted: boolean;
 }
 
+export interface SystemCapabilities {
+  localEnabled: boolean;
+  googleDriveEnabled: boolean;
+}
+
 export interface ApiError {
   errorCode?: string;
   message?: string;

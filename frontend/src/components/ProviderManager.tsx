@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import type { ProviderConnection } from '../types';
 import { api } from '../services/api';
 import { formatDate } from '../utils/formatters';
@@ -35,6 +35,13 @@ export const ProviderManager: React.FC<Props> = ({
   const [disconnectingId, setDisconnectingId] = useState<number | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [localEnabled, setLocalEnabled] = useState<boolean>(true);
+
+  useEffect(() => {
+    api.getProviderCapabilities()
+      .then((caps) => setLocalEnabled(caps.localEnabled))
+      .catch(() => setLocalEnabled(true));
+  }, []);
 
   const handleConnectGoogle = async () => {
     try {
@@ -276,6 +283,17 @@ export const ProviderManager: React.FC<Props> = ({
               <FolderPlus className="w-4 h-4 text-indigo-600" />
               Kết nối thư mục máy tính
             </h2>
+            {!localEnabled ? (
+              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-1.5">
+                <p className="font-semibold flex items-center gap-1.5">
+                  <Info className="w-4 h-4 text-amber-600 flex-shrink-0" />
+                  Chế độ Cloud-only Server
+                </p>
+                <p className="leading-relaxed text-amber-700">
+                  Kết nối thư mục Local đang được tắt trên máy chủ dùng chung để đảm bảo cô lập dữ liệu giữa các người dùng. Vui lòng sử dụng <strong>Google Drive</strong> bên dưới hoặc tự chạy UniFile trên máy cá nhân nếu cần duyệt ổ đĩa cục bộ.
+                </p>
+              </div>
+            ) : (
             <form onSubmit={handleRegisterLocal} className="space-y-3.5">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -323,6 +341,7 @@ export const ProviderManager: React.FC<Props> = ({
                 )}
               </button>
             </form>
+            )}
           </div>
 
           {/* Card Google Drive - Đã triển khai tích hợp OAuth2 & Demo */}
