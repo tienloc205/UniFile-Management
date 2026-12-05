@@ -28,7 +28,9 @@ mcp = FastMCP(
     UniFile AI MCP Server provides tools to search, list, read, download,
     and manage files across connected storage providers (Local filesystem, Google Drive).
     All internal file IDs are 64-bit integers (Long).
-    """
+    """,
+    host=settings.mcp_host,
+    port=settings.mcp_port,
 )
 
 
