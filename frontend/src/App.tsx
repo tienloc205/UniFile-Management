@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
 import type { ProviderConnection, AuthUser } from './types';
-import { api, authStorage } from './services/api';
+import { authService } from './services/authService';
+import { providerService } from './services/providerService';
+import { authStorage } from './services/httpClient';
 import { ProviderManager } from './components/ProviderManager';
 import { FileExplorer } from './components/FileExplorer';
 import { AuthView } from './components/AuthView';
@@ -32,7 +34,7 @@ export default function App() {
   const fetchProviders = async () => {
     try {
       setLoading(true);
-      const data = await api.listProviders();
+      const data = await providerService.listProviders();
       setProviders(data);
       setBackendOnline(true);
       if (data.length > 0 && !selectedProviderId) {
@@ -69,7 +71,7 @@ export default function App() {
       return;
     }
 
-    api
+    authService
       .getMe()
       .then((user) => {
         setCurrentUser(user);

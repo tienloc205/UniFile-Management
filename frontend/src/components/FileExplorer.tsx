@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import type { ProviderConnection, FileItem } from '../types';
-import { api } from '../services/api';
+import { fileService } from '../services/fileService';
 import { formatBytes, formatDate } from '../utils/formatters';
 import {
   Folder,
@@ -72,7 +72,7 @@ export const FileExplorer: React.FC<Props> = ({
     try {
       setLoading(true);
       setErrorMsg(null);
-      const data = await api.listFiles(selectedProviderId, currentFolderId || undefined);
+      const data = await fileService.listFiles(selectedProviderId, currentFolderId || undefined);
       // Sắp xếp: Thư mục lên trước, sau đó sắp xếp theo tên A-Z
       const sorted = [...data].sort((a, b) => {
         if (a.isDirectory && !b.isDirectory) return -1;
@@ -119,7 +119,7 @@ export const FileExplorer: React.FC<Props> = ({
       setUploading(true);
       setErrorMsg(null);
       setSuccessMsg(null);
-      await api.uploadFile(selectedProviderId, selectedFile, currentFolderId || undefined);
+      await fileService.uploadFile(selectedProviderId, selectedFile, currentFolderId || undefined);
       setSuccessMsg(`Đã tải lên thành công: ${selectedFile.name}`);
       loadFiles();
     } catch (err: unknown) {
@@ -146,7 +146,7 @@ export const FileExplorer: React.FC<Props> = ({
     try {
       setRenaming(true);
       setErrorMsg(null);
-      await api.renameFile(renameTarget.id, newName.trim());
+      await fileService.renameFile(renameTarget.id, newName.trim());
       setSuccessMsg(`Đã đổi tên thành công: ${newName.trim()}`);
       setRenameTarget(null);
       loadFiles();
@@ -169,7 +169,7 @@ export const FileExplorer: React.FC<Props> = ({
     try {
       setDeleting(true);
       setErrorMsg(null);
-      await api.deleteFile(deleteTarget.id, true);
+      await fileService.deleteFile(deleteTarget.id, true);
       setSuccessMsg(`Đã xóa tệp: ${deleteTarget.name}`);
       setDeleteTarget(null);
       loadFiles();
@@ -362,7 +362,7 @@ export const FileExplorer: React.FC<Props> = ({
                       <div className="flex items-center justify-end gap-1">
                         {!file.isDirectory && (
                           <button
-                            onClick={() => api.downloadFile(file.id, file.name)}
+                            onClick={() => fileService.downloadFile(file.id, file.name)}
                             className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
                             title="Tải xuống tệp"
                           >

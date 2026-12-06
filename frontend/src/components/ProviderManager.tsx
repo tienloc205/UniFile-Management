@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { ProviderConnection } from '../types';
-import { api } from '../services/api';
+import { providerService } from '../services/providerService';
 import { formatDate } from '../utils/formatters';
 import { ShareConnectionModal } from './ShareConnectionModal';
 import { 
@@ -43,7 +43,7 @@ export const ProviderManager: React.FC<Props> = ({
     try {
       setConnectingGoogle(true);
       setErrorMsg(null);
-      const res = await api.getGoogleAuthUrl();
+      const res = await providerService.getGoogleAuthUrl();
       if (res.configured && res.authUrl) {
         window.location.href = res.authUrl;
       } else {
@@ -60,7 +60,7 @@ export const ProviderManager: React.FC<Props> = ({
     try {
       setConnectingGoogle(true);
       setErrorMsg(null);
-      await api.createGoogleDemoProvider();
+      await providerService.createGoogleDemoProvider();
       setSuccessMsg('Đã tạo kết nối Google Drive (Tài khoản thử nghiệm) thành công! Hãy vào File Explorer để duyệt tệp.');
       onRefresh();
     } catch (err: unknown) {
@@ -93,7 +93,7 @@ export const ProviderManager: React.FC<Props> = ({
       setSubmitting(true);
       setErrorMsg(null);
       setSuccessMsg(null);
-      await api.registerLocalProvider({
+      await providerService.registerLocalProvider({
         rootPath: cleanPath,
         displayName: finalDisplayName,
       });
@@ -116,7 +116,7 @@ export const ProviderManager: React.FC<Props> = ({
     try {
       setDisconnectingId(id);
       setErrorMsg(null);
-      await api.disconnectProvider(id);
+      await providerService.disconnectProvider(id);
       setSuccessMsg(`Đã ngắt kết nối thành công`);
       onRefresh();
     } catch (err: unknown) {

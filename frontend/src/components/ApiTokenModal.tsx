@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { ApiTokenItem } from '../types';
-import { api } from '../services/api';
+import { authService } from '../services/authService';
 import { KeyRound, Plus, Trash2, Copy, Check, X } from 'lucide-react';
 
 interface Props {
@@ -18,7 +18,7 @@ export const ApiTokenModal: React.FC<Props> = ({ open, onClose }) => {
 
   const fetchTokens = async () => {
     try {
-      const list = await api.listApiTokens();
+      const list = await authService.listApiTokens();
       setTokens(list);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách token');
@@ -41,7 +41,7 @@ export const ApiTokenModal: React.FC<Props> = ({ open, onClose }) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await api.createApiToken(name.trim(), 90);
+      const res = await authService.createApiToken(name.trim(), 90);
       setCreatedToken(res.rawToken || null);
       setName('');
       await fetchTokens();
@@ -54,7 +54,7 @@ export const ApiTokenModal: React.FC<Props> = ({ open, onClose }) => {
 
   const handleRevoke = async (id: number) => {
     try {
-      await api.revokeApiToken(id);
+      await authService.revokeApiToken(id);
       await fetchTokens();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Không thể thu hồi token');

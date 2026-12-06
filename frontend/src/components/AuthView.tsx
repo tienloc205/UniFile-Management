@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import type { AuthUser } from '../types';
-import { api } from '../services/api';
+import { authService } from '../services/authService';
 import { FolderSync, Mail, Lock, User, LogIn, UserPlus, AlertCircle, Globe } from 'lucide-react';
 
 interface Props {
@@ -23,8 +23,8 @@ export const AuthView: React.FC<Props> = ({ onSuccess }) => {
     try {
       const res =
         mode === 'login'
-          ? await api.login(email, password)
-          : await api.register(email, password, displayName || undefined);
+          ? await authService.login(email, password)
+          : await authService.register(email, password, displayName || undefined);
       onSuccess(res.user);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Xác thực thất bại');
@@ -37,7 +37,7 @@ export const AuthView: React.FC<Props> = ({ onSuccess }) => {
     setError(null);
     setGoogleLoading(true);
     try {
-      const res = await api.getGoogleLoginUrl();
+      const res = await authService.getGoogleLoginUrl();
       if (res.configured && res.authUrl) {
         window.location.href = res.authUrl;
       } else {

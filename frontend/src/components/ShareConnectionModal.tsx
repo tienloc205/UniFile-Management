@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import type { ConnectionMember, ConnectionRole, ProviderConnection } from '../types';
-import { api } from '../services/api';
+import { providerService } from '../services/providerService';
 import { Users, UserPlus, Trash2, X } from 'lucide-react';
 
 interface Props {
@@ -18,7 +18,7 @@ export const ShareConnectionModal: React.FC<Props> = ({ provider, onClose }) => 
   const fetchMembers = async () => {
     if (!provider) return;
     try {
-      const list = await api.listProviderMembers(provider.id);
+      const list = await providerService.listProviderMembers(provider.id);
       setMembers(list);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Không thể tải danh sách thành viên');
@@ -42,7 +42,7 @@ export const ShareConnectionModal: React.FC<Props> = ({ provider, onClose }) => 
     setLoading(true);
     setError(null);
     try {
-      await api.addProviderMember(provider.id, email.trim(), role);
+      await providerService.addProviderMember(provider.id, email.trim(), role);
       setEmail('');
       await fetchMembers();
     } catch (err: unknown) {
@@ -55,7 +55,7 @@ export const ShareConnectionModal: React.FC<Props> = ({ provider, onClose }) => 
   const handleRoleChange = async (memberId: number, newRole: ConnectionRole) => {
     setError(null);
     try {
-      await api.updateProviderMemberRole(provider.id, memberId, newRole);
+      await providerService.updateProviderMemberRole(provider.id, memberId, newRole);
       await fetchMembers();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Không thể cập nhật vai trò');
@@ -65,7 +65,7 @@ export const ShareConnectionModal: React.FC<Props> = ({ provider, onClose }) => 
   const handleRemove = async (memberId: number) => {
     setError(null);
     try {
-      await api.removeProviderMember(provider.id, memberId);
+      await providerService.removeProviderMember(provider.id, memberId);
       await fetchMembers();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Không thể xóa thành viên');
