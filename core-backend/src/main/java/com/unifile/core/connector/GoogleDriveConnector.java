@@ -7,8 +7,8 @@ import com.unifile.core.domain.entity.FileRecord;
 import com.unifile.core.domain.entity.ProviderConnection;
 import com.unifile.core.exception.UnifileException;
 import com.unifile.core.service.GoogleOAuthService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpHeaders;
@@ -24,12 +24,27 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component("GOOGLE_DRIVE")
-@RequiredArgsConstructor
 @Slf4j
 public class GoogleDriveConnector implements StorageConnector {
 
     private final GoogleOAuthService oAuthService;
     private final ObjectMapper objectMapper;
+    private final RestClient restClient;
+
+    @Autowired
+    public GoogleDriveConnector(
+        GoogleOAuthService oAuthService,
+        ObjectMapper objectMapper,
+        RestClient.Builder restClientBuilder
+    ) {
+        this.oAuthService = oAuthService;
+        this.objectMapper = objectMapper;
+        this.restClient = restClientBuilder.build();
+    }
+
+    public GoogleDriveConnector(GoogleOAuthService oAuthService, ObjectMapper objectMapper) {
+        this(oAuthService, objectMapper, RestClient.builder());
+    }
 
     // Bộ nhớ đệm dành riêng cho kịch bản Demo / Mock (khi chưa cấu hình GCP credentials)
     private final Map<String, List<FileRecord>> mockFilesByConnection = new ConcurrentHashMap<>();
@@ -67,7 +82,6 @@ public class GoogleDriveConnector implements StorageConnector {
         }
 
         String token = oAuthService.getValidAccessToken(connection);
-        RestClient restClient = RestClient.create();
 
         String query;
         if (!StringUtils.hasText(sourceParentId) || "root".equalsIgnoreCase(sourceParentId)) {
@@ -112,7 +126,6 @@ public class GoogleDriveConnector implements StorageConnector {
         }
 
         String token = oAuthService.getValidAccessToken(connection);
-        RestClient restClient = RestClient.create();
 
         String mimeType = fileRecord.getMimeType();
         String downloadUrl;
@@ -177,7 +190,6 @@ public class GoogleDriveConnector implements StorageConnector {
             System.arraycopy(fileBytes, 0, fullPayload, part1.length, fileBytes.length);
             System.arraycopy(part3, 0, fullPayload, part1.length + fileBytes.length, part3.length);
 
-            RestClient restClient = RestClient.create();
             String response = restClient.post()
                 .uri(GoogleDriveConstants.DRIVE_API_UPLOAD)
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
@@ -218,7 +230,6 @@ public class GoogleDriveConnector implements StorageConnector {
         }
 
         String token = oAuthService.getValidAccessToken(connection);
-        RestClient restClient = RestClient.create();
 
         try {
             Map<String, String> body = Map.of("name", newName);
@@ -250,7 +261,6 @@ public class GoogleDriveConnector implements StorageConnector {
         }
 
         String token = oAuthService.getValidAccessToken(connection);
-        RestClient restClient = RestClient.create();
 
         try {
             restClient.delete()
