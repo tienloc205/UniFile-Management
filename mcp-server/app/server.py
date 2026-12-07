@@ -15,9 +15,11 @@ không truy cập database hoặc file storage trực tiếp.
 """
 from typing import Any, Dict, Optional
 from mcp.server.fastmcp import FastMCP
+from app.auth import TokenPassthroughMiddleware
 from app.client import core_client
 from app.config import settings
 import logging
+import uvicorn
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("unifile-mcp")
@@ -149,7 +151,17 @@ async def delete_file(file_id: int, confirm: bool = False) -> Dict[str, Any]:
         return {"error": "DELETE_FAILED", "message": str(e)}
 
 
+def create_app():
+    """Tạo ASGI app có gắn TokenPassthroughMiddleware cho chế độ multi-user."""
+    return TokenPassthroughMiddleware(mcp.sse_app())
+
+
 if __name__ == "__main__":
-    # Khởi chạy FastMCP server qua SSE transport trên port cấu hình
-    logger.info(f"Starting UniFile Python MCP Server on {settings.mcp_host}:{settings.mcp_port} (SSE transport)...")
-    mcp.run(transport="sse")
+    # Khởi chạy FastMCP server qua SSE transport kèm middleware tách token theo từng user
+    logger.info(
+        "Starting UniFile Python MCP Server on %s:%s (SSE transport, require_client_token=%s)...",
+        settings.mcp_host,
+        settings.mcp_port,
+        settings.require_client_token,
+    )
+    uvicorn.run(create_app(), host=settings.mcp_host, port=settings.mcp_port)
