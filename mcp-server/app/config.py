@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     mcp_host: str = "0.0.0.0"
     timeout_seconds: float = 30.0
     api_token: str = ""
+    require_client_token: bool = False
 
     class Config:
         env_file = ".env"
