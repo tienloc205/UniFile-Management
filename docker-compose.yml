@@ -8,31 +8,31 @@ version: '3.9'
 #   docker compose --profile tools up -d   # Include pgAdmin
 #
 # First run will download ML model (~350MB for clip-ViT-B-32) — wait for ml-worker healthcheck.
-  postgres:
-    image: pgvector/pgvector:pg16
-    container_name: unifile-postgres
-    environment:
-      POSTGRES_DB: unifiledb
-      POSTGRES_USER: ${DB_USER:-unifile}
-      POSTGRES_PASSWORD: ${DB_PASS:-unifile_pass}
-    ports:
-      - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./scripts/init-pgvector.sql:/docker-entrypoint-initdb.d/01-pgvector.sql:ro
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-unifile} -d unifiledb"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-    restart: unless-stopped
+  
 services:
 
   # =========================================================================
   # PostgreSQL 16 with pgvector extension
   # =========================================================================
-
+  postgres:
+      image: pgvector/pgvector:pg16
+      container_name: unifile-postgres
+      environment:
+        POSTGRES_DB: unifiledb
+        POSTGRES_USER: ${DB_USER:-unifile}
+        POSTGRES_PASSWORD: ${DB_PASS:-unifile_pass}
+      ports:
+        - "5432:5432"
+      volumes:
+        - postgres_data:/var/lib/postgresql/data
+        - ./scripts/init-pgvector.sql:/docker-entrypoint-initdb.d/01-pgvector.sql:ro
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-unifile} -d unifiledb"]
+        interval: 10s
+        timeout: 5s
+        retries: 5
+        start_period: 20s
+      restart: unless-stopped
 
   # =========================================================================
   # Python FastAPI ML Worker (CLIP embedding service)
@@ -95,20 +95,20 @@ services:
 #  # =========================================================================
 #  # Python MCP Server (FastMCP)
 #  # =========================================================================
-#  mcp-server:
-#    build:
-#      context: ./mcp-server
-#      dockerfile: Dockerfile
-#    container_name: unifile-mcp
-#    ports:
-#      - "8090:8090"
-#    environment:
-#      CORE_BACKEND_URL: http://core-backend:8080
-#      MCP_PORT: 8090
-#    depends_on:
-#      core-backend:
-#        condition: service_healthy
-#    restart: unless-stopped
+  mcp-server:
+    build:
+      context: ./mcp-server
+      dockerfile: Dockerfile
+    container_name: unifile-mcp
+    ports:
+      - "8090:8090"
+    environment:
+      MCP_CORE_BACKEND_URL: http://host.docker.internal:8080
+      MCP_REQUIRE_CLIENT_TOKEN: "true"   # Đặt "false" nếu muốn dùng MCP_API_TOKEN tĩnh
+      # MCP_API_TOKEN: uf_pat_...        # Chỉ dùng khi MCP_REQUIRE_CLIENT_TOKEN=false
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
 
   # =========================================================================
   # React Web File Explorer (Vite + Tailwind + TS)

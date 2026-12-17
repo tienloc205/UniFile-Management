@@ -82,5 +82,5 @@ Sau khi chỉnh sửa code, luôn chạy các lệnh kiểm tra tương ứng v�
 ## 5. Tài liệu & Quy trình Git
 
 - Tham chiếu tài liệu đặc tả `docs/SRS_Unified_File_Management_AI_MCP_v1.1.md` trước khi thiết kế tính năng mới để khớp FR/NFR và API contract.
-- Sau mỗi đợt hoàn thiện tính năng, ghi nhận vào `docs/changelog/YYYY-MM-DD.md`; các thiết kế/todo tồn đọng ghi vào `docs/task/YYYY-MM-DD.md`.
+- **Ghi nhận Changelog bắt buộc sau mỗi công việc:** Mỗi khi hoàn thành xong một công việc hoặc thay đổi tính năng/sửa lỗi, luôn ghi chú lại đầy đủ nội dung các đầu công việc đã làm, danh sách file/module thay đổi và kết quả kiểm thử vào file `docs/changelog/YYYY-MM-DD.md` theo ngày hiện tại (tạo file mới nếu chưa có, hoặc cập nhật bổ sung nếu đã có file của ngày đó); các thiết kế/todo tồn đọng ghi vào `docs/task/YYYY-MM-DD.md`.
 - Tạo nhánh `feat/<ten-tinh-nang>` từ `main`, đảm bảo test/build pass trước khi commit hoặc merge vào `main`.

@@ -1,5 +1,6 @@
 import httpx
 from typing import Any, Dict, Optional
+from app.auth import resolve_effective_token
 from app.config import settings
 import logging
 
@@ -19,9 +20,12 @@ class CoreBackendClient:
         self.timeout = timeout
         self.api_token = api_token
 
-    def _headers(self) -> Dict[str, str]:
-        if self.api_token:
-            return {"Authorization": f"Bearer {self.api_token}"}
+    def _headers(self, token: Optional[str] = None) -> Dict[str, str]:
+        effective = resolve_effective_token(token, fallback_token=self.api_token)
+        if effective:
+            return {"Authorization": f"Bearer {effective}"}
+        if settings.require_client_token:
+            raise PermissionError("Missing client Bearer token for multi-user MCP request")
         return {}
 
     async def list_files(self, connection_id: int, parent_id: Optional[str] = None) -> Any:
