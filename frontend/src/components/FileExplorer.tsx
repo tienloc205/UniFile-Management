@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { ProviderConnection, FileItem } from '../types';
 import { fileService } from '../services/fileService';
 import { formatBytes, formatDate } from '../utils/formatters';
+import { isGoogleWorkspaceFile, getGoogleWorkspaceUrl } from '../utils/filePreview';
+import { FilePreviewModal, type PreviewTarget } from './FilePreviewModal';
 import {
   Folder,
   File,
@@ -9,6 +11,7 @@ import {
   Image,
   Upload,
   Download,
+  Eye,
   Edit2,
   Trash2,
   RefreshCw,
@@ -53,6 +56,30 @@ export const FileExplorer: React.FC<Props> = ({
   // Modal Xóa an toàn
   const [deleteTarget, setDeleteTarget] = useState<FileItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Modal Xem trước (Preview)
+  const [previewTarget, setPreviewTarget] = useState<PreviewTarget | null>(null);
+
+  const handleViewFile = (file: FileItem) => {
+    if (isGoogleWorkspaceFile(file.mimeType)) {
+      const externalUrl = getGoogleWorkspaceUrl(file);
+      if (externalUrl) {
+        window.open(externalUrl, '_blank', 'noopener,noreferrer');
+        return;
+      }
+    }
+
+    setPreviewTarget({
+      id: file.id,
+      name: file.name,
+      mimeType: file.mimeType,
+      sizeBytes: file.sizeBytes,
+      modifiedAt: file.modifiedAt,
+      pathOrUrl: file.pathOrUrl,
+      providerType: file.providerType,
+      providerName: selectedProvider?.displayName || selectedProvider?.providerType,
+    });
+  };
 
   // Upload file
   const [uploading, setUploading] = useState(false);
@@ -335,9 +362,18 @@ export const FileExplorer: React.FC<Props> = ({
                             {file.name}
                           </button>
                         ) : (
-                          <span className="font-medium text-slate-800">
+                          <button
+                            type="button"
+                            onClick={() => handleViewFile(file)}
+                            className="font-medium text-slate-800 hover:text-indigo-600 hover:underline text-left"
+                            title={
+                              isGoogleWorkspaceFile(file.mimeType)
+                                ? 'Mở trên Google Docs / Drive'
+                                : 'Nhấn để xem trước'
+                            }
+                          >
                             {file.name}
-                          </span>
+                          </button>
                         )}
                       </div>
                     </td>
@@ -361,13 +397,26 @@ export const FileExplorer: React.FC<Props> = ({
                     <td className="py-3 px-4 text-right">
                       <div className="flex items-center justify-end gap-1">
                         {!file.isDirectory && (
-                          <button
-                            onClick={() => fileService.downloadFile(file.id, file.name)}
-                            className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
-                            title="Tải xuống tệp"
-                          >
-                            <Download className="w-4 h-4" />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleViewFile(file)}
+                              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                              title={
+                                isGoogleWorkspaceFile(file.mimeType)
+                                  ? 'Mở trên Google Docs / Drive'
+                                  : 'Xem trước nội dung'
+                              }
+                            >
+                              <Eye className="w-4 h-4" />
+                            </button>
+                            <button
+                              onClick={() => fileService.downloadFile(file.id, file.name)}
+                              className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition"
+                              title="Tải xuống tệp"
+                            >
+                              <Download className="w-4 h-4" />
+                            </button>
+                          </>
                         )}
                         {canEdit && (
                           <>
@@ -485,6 +534,8 @@ export const FileExplorer: React.FC<Props> = ({
           </div>
         </div>
       )}
+      {/* MODAL 3: Xem trước nội dung tệp */}
+      <FilePreviewModal file={previewTarget} onClose={() => setPreviewTarget(null)} />
     </div>
   );
 };

@@ -1,4 +1,4 @@
-import type { FileItem } from '../types';
+import type { FileItem, FileTextResponse } from '../types';
 import { BASE_URL, authFetch, handleResponse } from './httpClient';
 
 export const fileService = {
@@ -69,5 +69,21 @@ export const fileService = {
 
   getDownloadUrl(fileId: number): string {
     return `${BASE_URL}/files/${fileId}/content`;
+  },
+
+  async getFileText(fileId: number, maxChars = 50000): Promise<FileTextResponse> {
+    const params = new URLSearchParams({ maxChars: maxChars.toString() });
+    const res = await authFetch(`${BASE_URL}/files/${fileId}/text?${params.toString()}`);
+    return handleResponse<FileTextResponse>(res);
+  },
+
+  async getFileBlob(fileId: number): Promise<{ blob: Blob; contentType: string }> {
+    const res = await authFetch(`${BASE_URL}/files/${fileId}/content`);
+    if (!res.ok) {
+      throw new Error(`Không thể tải nội dung tệp (${res.status})`);
+    }
+    const contentType = res.headers.get('content-type') || 'application/octet-stream';
+    const blob = await res.blob();
+    return { blob, contentType };
   },
 };

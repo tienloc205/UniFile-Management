@@ -5,12 +5,14 @@ import { providerService } from './services/providerService';
 import { authStorage } from './services/httpClient';
 import { ProviderManager } from './components/ProviderManager';
 import { FileExplorer } from './components/FileExplorer';
+import { SearchPanel } from './components/SearchPanel';
 import { AuthView } from './components/AuthView';
 import { ApiTokenModal } from './components/ApiTokenModal';
 import {
   FolderSync,
   HardDrive,
   FolderTree,
+  Search,
   Activity,
   Layers,
   Sparkles,
@@ -24,7 +26,7 @@ export default function App() {
   const [authChecking, setAuthChecking] = useState(true);
   const [tokenModalOpen, setTokenModalOpen] = useState(false);
 
-  const [activeTab, setActiveTab] = useState<'providers' | 'explorer'>('providers');
+  const [activeTab, setActiveTab] = useState<'providers' | 'explorer' | 'search'>('providers');
   const [providers, setProviders] = useState<ProviderConnection[]>([]);
   const [selectedProviderId, setSelectedProviderId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -169,6 +171,18 @@ export default function App() {
               <FolderTree className="w-3.5 h-3.5" />
               Duyệt tệp (File Explorer)
             </button>
+
+            <button
+              onClick={() => setActiveTab('search')}
+              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition ${
+                activeTab === 'search'
+                  ? 'bg-white text-indigo-700 shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Search className="w-3.5 h-3.5" />
+              Tìm kiếm (Search)
+            </button>
           </nav>
 
           {/* User & Backend Status */}
@@ -249,6 +263,12 @@ export default function App() {
             providers={providers}
             selectedProviderId={selectedProviderId}
             onSelectProvider={setSelectedProviderId}
+          />
+        )}
+
+        {activeTab === 'search' && (
+          <SearchPanel
+            onOpenProvider={handleSelectProviderAndOpenExplorer}
           />
         )}
       </main>
