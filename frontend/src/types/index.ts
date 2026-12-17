@@ -86,3 +86,44 @@ export interface ApiError {
   message?: string;
   status?: number;
 }
+
+export type SearchMode = 'keyword' | 'semantic';
+
+export interface SearchParams {
+  q: string;
+  mode?: SearchMode;
+  provider?: ProviderType;
+  connectionId?: number;
+  types?: string;
+  limit?: number;
+}
+
+export interface SearchResultItem {
+  fileId: number;
+  connectionId: number;
+  providerType: ProviderType;
+  providerName?: string;
+  name: string;
+  mimeType?: string | null;
+  sizeBytes?: number | null;
+  pathOrUrl?: string | null;
+  modifiedAt?: string | null;
+  isDirectory: boolean;
+  score?: number | null;
+  snippet?: string | null;
+}
+
+export interface SearchResponse {
+  query: string;
+  mode: string;
+  total: number;
+  results: SearchResultItem[];
+}
+
+export interface FileTextResponse {
+  file_id: number;
+  name: string;
+  source: string;
+  content: string;
+  truncated: boolean;
+}
